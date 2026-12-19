@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#141312">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Z4 Nav">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Z4 E85 skärmemulator</title>
+<meta name="claude:search" content="En webbaserad emulator av den uppfällbara navigationsskärmen, radiopanelen och instrumentklustret i en roadster från 2000-talet. Man vrider och trycker på vredet för att använda menyerna Computer, GPS navigation, DSP och Set, kör vägledning med pil- och kartvy och simulerar tändning, körning, blinkers och varningar. Mörkblå skärm med bruna list och orange markering, grå visare och orange LCD, likt en bilsimulator eller infotainment-mockup.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Signika:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1c1b19;--panel:#262523;--line:#3a3835;--ink:#ecebe7;--mute:#a9a69f;--acc:#ff7a1a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Barlow Semi Condensed",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.dots{display:none}
+
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.audst{margin:10px 2px 0;font-size:14px;color:var(--mute)}.audst a{color:var(--acc)}
+button:focus-visible,.knob:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:700}
+h2{font-size:20px;margin:0 0 10px;font-weight:600}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:22px 0 14px;border-bottom:1px solid var(--line);background:#141312}
+header p{margin:6px 0 0;color:var(--mute);max-width:72ch}
+</style>
+<header><div class="wrap">
+<h1>Z4 E85 skärmemulator</h1>
+<p>Popup-skärmen, radiopanelen och instrumentklustret. Vrid nyckeln. Tryck direkt på skärmen för att välja, svep upp och ner för att bläddra, eller använd vredet, mushjulet och tangenterna (pilar, Enter, M, Esc).</p>
+</div></header>
+
+<style>
+.dash{display:grid;gap:18px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:"con clu" "con sim";padding-top:18px;padding-bottom:18px}
+@media(max-width:900px){.dash{grid-template-columns:minmax(0,1fr);grid-template-areas:"con" "clu" "sim"}}
+.con{grid-area:con}.clu{grid-area:clu}.sim{grid-area:sim}
+.pod{display:grid;background:linear-gradient(#2a2927,#1a1918);border-radius:16px;padding:8px;box-shadow:inset 0 1px 0 #4a4744,inset 0 -2px 4px #0008,0 6px 18px #0006}
+.side{display:grid;gap:4px;padding-bottom:18%}
+.side .btn{min-width:40px;min-height:40px;padding:0;font-size:13px}
+.slot{overflow:hidden;border-radius:6px;box-shadow:0 0 0 2px #0b0b0b}
+.mon{background:#000;transform:translateY(103%);transition:transform 1.3s cubic-bezier(.5,0,.2,1)}
+.mon.open{transform:none}
+</style>
+<main class="wrap dash" id="dash">
+<section class="con" aria-label="Mittkonsol">
+<div class="pod">
+  <div class="slot"><div class="mon" id="mon"><div class="scr c2" id="scr" aria-live="polite"></div></div></div>
+</div>
+
+<style>
+.scr{touch-action:pan-x;cursor:pointer;-webkit-tap-highlight-color:transparent;container-type:inline-size;aspect-ratio:16/9.4;position:relative;overflow:hidden;font-family:Signika,sans-serif;font-weight:600;user-select:none;
+ --bg1:#1a1544;--bg2:#08081e;--bar:#4c3b31;--bar2:#2d221d;--ink:#f3e6cc;--sel:#ee6a3c;--grey:#8f8a85;--act:#ff8c55;--cell:#ffffff0b;
+ background:radial-gradient(120% 90% at 30% 30%,var(--bg1),var(--bg2));color:var(--ink)}
+.scr.c1{--bg1:#23407a;--bg2:#0d1a38;--bar:#3e4c66;--bar2:#27324a;--ink:#eef2f8;--sel:#f2b544;--grey:#8b97ad;--act:#f6c35c}
+.tb{position:absolute;left:0;right:0;top:0;height:10.5cqw;display:flex;align-items:center;justify-content:space-between;padding:0 3cqw;background:linear-gradient(var(--bar),var(--bar2));border-bottom:.35cqw solid #9a8a7a55;font-size:5.4cqw;font-weight:700;text-transform:uppercase}
+.tb small{font-size:4cqw;text-transform:none}
+.ret{font-size:4.4cqw;padding:0 2cqw;border:.45cqw solid transparent;border-radius:.4cqw}
+.ret.on{border-color:var(--sel)}
+.sb{position:absolute;left:0;right:0;bottom:0;height:8cqw;display:flex;align-items:center;justify-content:space-between;padding:0 3cqw;background:linear-gradient(var(--bar),var(--bar2));font-size:4.2cqw;font-weight:500}
+.sb .tmc{color:#e2483a}.sb .tmc.ok{color:#3fc35a}
+.ct{position:absolute;left:0;right:0;top:10.5cqw;bottom:8cqw;padding:1.8cqw 2.4cqw}
+.ct.ls{padding:2.6cqw 2.4cqw 2.6cqw 3.4cqw}
+.sa{position:absolute;left:2.6cqw;font-size:3.2cqw;line-height:1;color:var(--grey);width:3cqw;text-align:center}.sa.up{top:.1cqw}.sa.dn{bottom:.1cqw}
+.it{display:flex;justify-content:space-between;align-items:center;gap:2cqw;padding:.35cqw 2cqw .35cqw 2.6cqw;border:.45cqw solid transparent;position:relative;white-space:nowrap;font-size:4.3cqw;line-height:1.1;height:5.5cqw}
+.it::before{content:"";position:absolute;left:-.45cqw;top:-.45cqw;bottom:-.45cqw;width:1.4cqw;background:var(--grey);opacity:.85}
+.it.on{border-color:var(--sel)}.it.on::before{background:var(--sel);opacity:1}
+.it.nt::before{display:none}
+.it i{font-style:normal;font-weight:500}
+.it .a{color:var(--act)}
+.br{position:absolute;width:6cqw;height:8cqw;border:1.1cqw solid var(--grey);opacity:.8}
+.br.tl{border-right:0;border-bottom:0}.br.tr{border-left:0;border-bottom:0}.br.bl{border-right:0;border-top:0}.br.bri{border-left:0;border-top:0}
+.mg{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);height:100%;gap:1cqw 3cqw;padding:2cqw 3cqw}
+.mg .it{font-size:5.6cqw;align-self:center}.mg .it::before{display:none}
+.toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000d;border:.4cqw solid var(--sel);padding:1.6cqw 4cqw;font-size:4.4cqw;white-space:nowrap;z-index:3}
+.center{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:6cqw;gap:2.4cqw;font-size:4.4cqw;font-weight:500}
+.center big{font-size:7cqw;font-weight:700}
+.tab{display:grid;grid-template-columns:30% repeat(3,1fr);grid-auto-rows:5.5cqw;gap:.55cqw 1cqw;font-size:4.3cqw}
+.tab .it{grid-column:1}
+.op{background:var(--cell);display:flex;align-items:center;padding:0 2cqw;border:.45cqw solid transparent;font-weight:500;color:#d8cdb8}
+.op.a{color:var(--act);font-weight:700}.op.on{border-color:var(--sel)}
+.op.wide{grid-column:2/5;gap:2cqw}
+.meter{flex:1;height:2.6cqw;background:#6b5248}.meter b{display:block;height:100%;background:#d9d1c6}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.4cqw 4cqw;font-size:4.3cqw;line-height:1.1}
+.kv{display:flex;justify-content:space-between;align-items:center;height:5.5cqw;padding:0 2cqw;border:.45cqw solid transparent;white-space:nowrap}
+.kv.on{border-color:var(--sel);box-shadow:inset 1.4cqw 0 var(--sel)}
+.chk{display:inline-block;width:3.4cqw;height:3.4cqw;border:.5cqw solid #d9d1c6;vertical-align:middle;position:relative;margin-right:3cqw}
+.chk.y::after{content:"✓";position:absolute;left:.2cqw;top:-2.6cqw;color:var(--sel);font-size:5cqw}
+.dsp{display:grid;grid-template-columns:40% 1fr;gap:3cqw;height:100%}
+.eq{display:grid;grid-template-columns:repeat(7,1fr);gap:1.2cqw;align-items:end;height:100%}
+.band{display:grid;grid-template-rows:1fr auto;gap:1.4cqw;height:100%;justify-items:center}
+.seg{display:flex;flex-direction:column-reverse;gap:.35cqw;width:3.2cqw;justify-content:flex-start}
+.seg i{height:.9cqw;background:#5b3f3f}.seg i.l{background:#d8d0c4}
+.band span{font-size:3.2cqw;background:var(--bar);padding:.4cqw .8cqw;border:.4cqw solid transparent}
+.band.on span{border-color:var(--sel)}.band.ed span{background:var(--sel);color:#1a0d08}
+.dsp.off .seg{opacity:.35}
+.typed{font-size:5.6cqw;border-bottom:.3cqw solid var(--grey);margin-bottom:1.6cqw;min-height:7.6cqw;letter-spacing:.3cqw}
+.typed u{text-decoration:none;color:var(--grey)}
+.keys{display:grid;grid-template-columns:repeat(11,1fr);gap:.6cqw;font-size:4.2cqw;text-align:center}
+.keys span{padding:.5cqw 0;border:.4cqw solid transparent}
+.keys .x{opacity:.22}.keys .on{border-color:var(--sel);color:var(--act)}
+.cands{font-size:3.8cqw;color:#d8cdb8;font-weight:500;line-height:1.45;margin-top:1.4cqw}
+.gtop{position:absolute;left:0;right:0;top:0;height:22cqw;display:grid;grid-template-columns:30% 12% 1fr;align-items:center;padding:0 3cqw;border-bottom:.5cqw solid #ffffff30;font-size:4.6cqw}
+.gtop b{display:block;font-weight:700;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmain{position:absolute;left:0;right:0;top:22cqw;bottom:8cqw;display:grid;grid-template-columns:42% 1fr;align-items:center}
+.gmain big{font-size:10cqw;font-weight:700;text-align:center}
+.gmain svg{width:80%;height:80%;justify-self:center}
+.bars{position:absolute;inset:0;display:flex}.bars i{flex:1}
+.mapv{position:absolute;left:0;right:0;top:0;bottom:8cqw}
+.mapv svg{width:100%;height:100%;display:block}
+</style>
+
+<style>
+.hu{margin-top:12px;background:linear-gradient(#9c9a96,#7c7a76 45%,#8f8d89);border-radius:12px;padding:12px;display:grid;gap:10px;color:#1b1a18;box-shadow:inset 0 1px 0 #cfcdc8,0 6px 18px #0008}
+.hr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{min-width:44px;min-height:44px;padding:4px 10px;border-radius:7px;border:1px solid #111;background:linear-gradient(#3d3c3a,#232220);color:#eee;font-weight:600;font-size:14px;box-shadow:0 2px 3px #0006}
+.btn:active{background:#151413}
+.pair{display:inline-flex;border-radius:7px;overflow:hidden;box-shadow:0 2px 3px #0006}
+.pair .btn{border-radius:0;box-shadow:none;min-width:48px}.pair .btn+.btn{border-left:0}
+.cdslot{flex:1;min-width:80px;height:10px;border-radius:5px;background:#2a2927;box-shadow:inset 0 2px 3px #000}
+.knob{width:72px;height:72px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 40%,#3a3836,#141312 65%);box-shadow:0 0 0 3px #1a1918,0 0 0 5px #c8401e,0 4px 10px #000a;touch-action:none;cursor:grab;position:relative}
+.knob::after{content:"";position:absolute;top:8px;left:50%;width:3px;height:11px;margin-left:-1.5px;background:#bbb;border-radius:2px;transform-origin:50% 28px;transform:rotate(var(--r,0deg))}
+.lab{font-size:12px;color:#2a2826;text-align:center;font-weight:600}
+.kcol{display:grid;justify-items:center;gap:6px}
+.kcol .r{display:flex;gap:4px}
+.kcol .r .btn{min-width:40px;padding:2px}
+.grow{flex:1}
+</style>
+<div class="hu">
+  <div class="hr">
+    <div class="kcol"><div class="knob" id="kv" tabindex="0" role="slider" aria-label="Volym, tryck för av/på"></div><span class="lab">VOL · av/på</span></div>
+    <div class="grow" style="display:grid;gap:10px">
+      <div class="hr"><div class="cdslot"></div><button class="btn" data-a="eject" aria-label="Mata ut CD">⏏</button></div>
+      <div class="hr"><button class="btn" data-a="info">INFO ☎</button><button class="btn" data-a="disp" aria-label="Växla skärmvy">⧉</button></div>
+    </div>
+    <div class="kcol"><div class="knob" id="kr" tabindex="0" role="slider" aria-label="Menyvred, vrid för att välja, tryck för att bekräfta"></div>
+      <div class="r"><button class="btn" data-a="l" aria-label="Vrid vänster">↺</button><button class="btn" data-a="push">OK</button><button class="btn" data-a="r" aria-label="Vrid höger">↻</button></div></div>
+  </div>
+  <div class="hr">
+    <span class="pair"><button class="btn" data-p="0">1</button><button class="btn" data-p="1">2</button></span>
+    <span class="pair"><button class="btn" data-p="2">3</button><button class="btn" data-p="3">4</button></span>
+    <span class="pair"><button class="btn" data-p="4">5</button><button class="btn" data-p="5">6</button></span>
+    <span class="pair"><button class="btn" data-a="am">AM</button><button class="btn" data-a="fm">FM</button></span>
+    <span class="pair"><button class="btn" data-a="tone">TONE</button><button class="btn" id="bmenu">MENU</button><button class="btn" data-a="sel">SEL</button></span>
+  </div>
+  <div class="hr"><span class="pair"><button class="btn" data-a="seek-" aria-label="Föregående">◁</button><button class="btn" data-a="mode">MODE</button><button class="btn" data-a="seek+" aria-label="Nästa">▷</button></span>
+    <span class="lab" style="flex:1;text-align:right">Förval: tryck = välj, håll = spara</span></div>
+</div>
+<p class="audst" id="aud" aria-live="polite">Radioljud från Sveriges Radio: vrid nyckeln och välj FM.</p>
+</section>
+
+<style>
+.clu{background:#121110;border:1px solid var(--line);border-radius:18px;padding:12px}
+.clu svg{width:100%;display:block}
+.stalk{display:flex;gap:8px;justify-content:center;margin-top:6px;flex-wrap:wrap}
+.clu .cap{font-size:13px;color:var(--mute);text-align:center;margin:8px 0 0}
+</style>
+<section class="clu" aria-label="Instrumentkluster">
+  <svg id="cl" viewBox="0 0 680 300" aria-hidden="true"></svg>
+  <div class="stalk">
+    <button class="btn" id="bsr">S/R</button>
+    <button class="btn" id="bclk" aria-label="Klockknapp">◷</button>
+    <button class="btn" id="bbc">BC (blinkerspak)</button>
+  </div>
+  <p class="cap">S/R: tryck = service, håll = nollställ trip. ◷: tryck = +1 min, håll = +1 h. BC: tryck = nästa vy, håll = nollställ visat snitt.</p>
+</section>
+
+<style>
+.sim{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:14px}
+.sim .g{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sim label{display:grid;gap:2px;font-size:14px;color:var(--mute)}
+.sim label b{color:var(--ink);font-weight:600}
+.sim .cap{font-size:14px;color:var(--mute);width:100%}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.btn.on{background:var(--acc);color:#1a0d02;border-color:var(--acc)}
+.chip{min-height:40px;font-size:13px}
+</style>
+<section class="sim" aria-label="Simulering">
+  <h2>Bilen</h2>
+  <div class="g" id="keys"><span class="cap">Tändningsnyckel</span>
+    <button class="btn" data-k="0">0 · Av</button><button class="btn" data-k="1">1 · Radio</button><button class="btn" data-k="2">2 · Tändning</button><button class="btn" id="eng">Starta motor</button></div>
+  <label>Hastighet <b id="spdv">0 km/h</b><input type="range" id="spd" min="0" max="250" step="5" value="0"></label>
+  <div class="g"><span class="cap">Tidsfaktor för körsträcka</span><button class="btn" data-tf="1">1×</button><button class="btn" data-tf="10">10×</button><button class="btn" data-tf="60">60×</button></div>
+  <div class="g"><span class="cap">Blinkers och broms</span><button class="btn" data-bl="L">◁ Vänster</button><button class="btn" data-bl="H">△ Varning</button><button class="btn" data-bl="R">Höger ▷</button><button class="btn" id="hb">Handbroms</button></div>
+  <label>Utetemperatur <b id="tmpv">+4 °C</b><input type="range" id="tmp" min="-20" max="35" step="1" value="4"></label>
+  <div><span class="cap">Check control</span><div class="g" id="ccs" style="margin-top:6px"></div></div>
+  <div><span class="cap">Bilens position (GPS-startpunkt)</span><div class="g" style="margin-top:6px"><button class="btn" id="geo">Använd min plats</button><select id="city" class="btn" aria-label="Välj startort"></select></div><p class="cap" id="geos" style="margin:6px 0 0"></p></div>
+  <div class="g"><button class="btn" id="fuelb">Tanka fullt</button><button class="btn" id="svc">Nollställ service</button></div>
+</section>
+</main>
+<div class="dots" id="dots" aria-label="Sidor"><button class="on" aria-label="Navigationsskärm"></button><button aria-label="Radioknappar"></button><button aria-label="Instrumentkluster"></button></div>
+
+<style>
+.help{border-top:1px solid var(--line);background:#141312;padding:22px 0 36px}
+.help .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px}
+.help ul{margin:0;padding-left:18px;color:var(--mute)}
+.help li b{color:var(--ink);font-weight:600}
+.help .note{color:var(--mute);font-size:14px;margin-top:16px;max-width:90ch}
+</style>
+<section class="help"><div class="wrap">
+<div class="cols">
+<div><h2>Skärmen</h2><ul>
+<li><b>MENU:</b> Computer, GPS navigation, DSP, Set och Monitor off.</li>
+<li><b>Set:</b> välj rad, tryck, vrid mellan alternativen och tryck igen. "Set" på Clock och Date öppnar inställningen.</li>
+<li><b>Karta:</b> vrid för att zooma, tryck för navigationsmenyn.</li>
+<li><b>Servicemeny:</b> öppna Set och håll MENU i 8 sekunder.</li>
+<li><b>Mjukvaruuppdatering:</b> i servicemenyn finns en simulerad uppdateringsskiva som tar systemet från 4-1/20 till 4-1/00.</li>
+<li><b>↩ i titelraden</b> går tillbaka, liksom Esc.</li>
+</ul></div>
+<div><h2>Radiopanelen</h2><ul>
+<li><b>AM / FM, MODE, ◁ ▷:</b> källa och stationsbyte eller spår.</li>
+<li><b>TONE:</b> bas, diskant, balans och fader.</li>
+<li><b>INFO:</b> position och trafikmeddelanden.</li>
+<li><b>Mobil:</b> vrid telefonen till liggande och svep mellan skärmen, radioknapparna och klustret. Som installerad app startar bilen direkt.</li>
+<li><b>Språk:</b> Set → Language → S ger svenska menyer och svensk röst.</li>
+<li><b>Position:</b> "Använd min plats" hämtar bilens startpunkt från platstjänsten. Fungerar inte det väljer du ort i listan.</li>
+<li><b>FM:</b> spelar P1, P2, P3, P4 och P3 Din Gata direkt från Sveriges Radio.</li>
+<li><b>⧉ och SEL:</b> växlar mellan ljud- och navigationsvy.</li>
+</ul></div>
+<div><h2>Klustret</h2><ul>
+<li><b>LCD:</b> mätarställning, trip och klocka, eller färddatorvärden via BC.</li>
+<li><b>Lampor:</b> lamptest vid tändning, laddning, olja, handbroms, motor, blinkers.</li>
+<li><b>Mätare:</b> bränsle och kylvätsketemperatur.</li>
+</ul></div>
+</div>
+<p class="note">Byggd efter dina foton, men ritad från grunden utan tillverkarens logotyp. Kartan är påhittad och ritas fram medan du kör. Stationer, gator och position är exempel. Några knappar gissade jag funktionen på: ⧉, SEL och klockknappen. Säg till om de gör något annat i din bil. FM-ljudet hämtas direkt från Sveriges Radio. Visas sidan inuti Claude blockeras det, så öppna den nedladdade filen i webbläsaren för ljud. Vägledningen läses upp på engelska om webbläsaren har talsyntes.</p>
+</div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const CITIES=[["Stockholm",59.33,18.07],["Göteborg",57.71,11.97],["Malmö",55.6,13],["Uppsala",59.86,17.64],["Västerås",59.61,16.55],["Örebro",59.27,15.21],["Linköping",58.41,15.62],["Helsingborg",56.05,12.69],["Jönköping",57.78,14.16],["Norrköping",58.59,16.19],["Lund",55.7,13.19],["Umeå",63.83,20.26],["Gävle",60.67,17.14],["Borås",57.72,12.94],["Sundsvall",62.39,17.31],["Karlstad",59.4,13.51],["Växjö",56.88,14.81],["Halmstad",56.67,12.86],["Luleå",65.58,22.15],["Kalmar",56.66,16.36],["Falun",60.61,15.63],["Östersund",63.18,14.64],["Kiruna",67.86,20.23],["Nyköping",58.75,17.01],["Södertälje",59.2,17.63]];
+const HW={Göteborg:"E20",Örebro:"E20",Borås:"E20",Västerås:"E18",Karlstad:"E18",Falun:"E18",Kalmar:"E22",Östersund:"E14"};
+const STREETS=["DROTTNINGGATAN","HAMNGATAN","JÄRNVÄGSGATAN","KUNGSGATAN","KYRKOGATAN","MORUMSVÄGEN","NORRA VÄGEN","PARKVÄGEN","SKOLGATAN","STATIONSGATAN","STORGATAN","SÖDRA VÄGEN","TORGGATAN","VASAGATAN","ÖSTRA LÅNGGATAN"];
+const PLACES=["LINDHAGA","BJÖRKSÄTRA","ÅSBY","NORRVIK","HAGALUND","SJÖVIK","STENSBO","KVARNBY","EKBACKEN","GRANÅS","ALBY","TALLUDDEN"];
+const STATIONS=[[88,"P3 DIN GATA",2576],[92.4,"P1",132],[96.2,"P2",163],[99.3,"P3",164],[101.9,"P4 GÖTEBORG",212],[103.3,"P4 STOCKHOLM",701]];
+const CC={door:["Door open","Dörr öppen","y"],roof:["Soft-top not locked","Sufflett ej låst","y"],washer:["Top up washer fluid","Spolarvätska låg","y"],tyre:["Check tyre pressure","Däcktryck","y"],brake:["Brake pads worn","Bromsbelägg","y"],light:["Low beam left","Halvljus vänster","y"],coolant:["Coolant temp. high","Motortemp hög","r"]};
+const ALPHA="ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ -".split("");
+const ALLK=[...ALPHA,"⌫","OK"];
+const ZOOM=[.2,.5,1,2,5];
+const SV={"Menu":"Meny","Computer":"Färddator","GPS navigation":"GPS-navigation","Set":"Inställning","Monitor off":"Skärm av","Range":"Räckvidd","Arrival":"Ankomst","Out. temp.":"Utetemp.","Distance":"Avstånd","Consump. 1":"Förbr. 1","Consump. 2":"Förbr. 2","Avg. speed":"Medelhast.","Limit":"Gräns",
+"Screen":"Skärm","Split":"Delad","Full":"Hel","Clock":"Klocka","Date":"Datum","Navi. volume":"Navi-volym","Colour set":"Färgschema","Language":"Språk","Units":"Enheter","Consump.":"Förbrukn.","Brightness":"Ljusstyrka",
+"Room/Echo":"Rum/Eko","Memo":"Minne","On / Off":"På / Av","Adjust":"Justera","↩ Return":"↩ Tillbaka","DSP off":"DSP av","Room / Echo":"Rum / Eko","Room":"Rum","Echo":"Eko","Store memo 1":"Spara minne 1","Store memo 2":"Spara minne 2","Recall memo 1":"Hämta minne 1","Recall memo 2":"Hämta minne 2","Linear":"Linjär",
+"Destination input":"Ange destination","Last destinations":"Senaste destinationer","Route preferences":"Vägval","Map":"Karta","Arrow display":"Pilvisning","Guidance off":"Vägledning av","Guidance on":"Vägledning på","Fast":"Snabb","Short":"Kort","No motorway":"Ej motorväg",
+"Country":"Land","Town":"Ort","Street":"Gata","Start guidance":"Starta vägledning","No destinations":"Inga destinationer","Fast route":"Snabbaste väg","Short route":"Kortaste väg","Avoid motorways":"Undvik motorväg","matches":"träffar",
+"Tone":"Klang","Bass":"Bas","Treble":"Diskant","Balance":"Balans","Reset":"Återställ","Audio off":"Ljud av","No CD":"Ingen CD","Service mode":"Servicemeny","Test screen":"Testbild","Software update CD":"Uppdateringsskiva",
+"No route guidance active":"Ingen vägledning aktiv","Press to open navigation":"Tryck för att öppna navigationen","Turn to tune":"Vrid för att ställa in","Press ⏏ to load":"Tryck ⏏ för att ladda","Turn to set, press for next":"Vrid för att ställa in, tryck för nästa",
+"Vehicle stationary":"Bilen står still","No traffic messages":"Inga trafikmeddelanden","No reception":"Ingen mottagning","satellites":"satelliter","Software update":"Programuppdatering","Note":"Observera","Information":"Information","Navigation":"Navigation"};
+const sv=()=>S&&S.set.lang===1;
+const T=t=>{if(!sv()||typeof t!=="string"||t.includes("<"))return t;if(SV[t])return SV[t];const m=t.match(/^Track (\d+)$/);return m?"Spår "+m[1]:t};
+
+const def=()=>({pos:{lat:59.3326,lon:18.0649,src:"default"},key:0,engine:false,speed:0,target:0,tf:1,odo:133982,trip:443.2,fuel:11.7,tempOut:4,cool:4,c1:{l:7.9,km:100},c2:{l:7.9,km:100},avg:{km:69.2,h:1},limit:0,limitOn:false,sia:8400,cc:[],hb:true,blink:"",
+ mon:{open:true,on:true,booted:false,accepted:false},stack:["menu"],sel:{},mode:null,clMode:0,
+ audio:{on:true,vol:12,src:"FM",fm:99.3,am:1179,track:1,tt:0,cdIn:true,preset:[92.4,96.2,99.3,103.3,101.9,88],bass:0,treb:0,bal:0,fad:0},
+ dsp:{on:true,eq:[0,0,0,0,0,0,0],room:0,echo:0,memo:[null,null],demo:false},
+ nav:{city:"",street:"",guiding:false,view:"arrow",mode:"fast",recent:[],steps:[],si:0,stepLeft:0,dest:"",destCity:"",trav:0,a1:false,a2:false,zoom:2},
+ set:{clockOff:0,h12:false,dmy:true,split:false,colour:2,naviVol:6,units:"km",tempU:"C",consU:"l100",bright:9,lang:0},
+ spell:{field:"city",typed:"",i:0}});
+let updT=0,discT=0,S,toast=null,lcdMsg=null,bootUntil=0,ac=null,lampT=0,warned=false,rotR=0,rotV=0,blinkOn=false;
+
+/* ---------- helpers ---------- */
+const mi=()=>S.set.units==="mi";
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const now=()=>new Date(Date.now()+S.set.clockOff*60000);
+const p2=n=>String(n).padStart(2,"0");
+const hhmm=d=>{let h=d.getHours();if(S&&S.set.h12){const am=h<12;h=h%12||12;return p2(h)+":"+p2(d.getMinutes())+(am?"am":"pm")}return p2(h)+":"+p2(d.getMinutes())};
+const dstr=d=>S.set.dmy?p2(d.getDate())+"."+p2(d.getMonth()+1)+"."+d.getFullYear():p2(d.getMonth()+1)+"/"+p2(d.getDate())+"/"+d.getFullYear();
+const km2=k=>mi()?k*.621371:k;
+const dist=k=>{if(mi())return km2(k)<10?km2(k).toFixed(1)+"mi":Math.round(km2(k))+"mi";return k<1?Math.max(0,Math.round(k*100)*10)+"m":Math.round(k)+"km"};
+const spd=k=>Math.round(km2(k))+(mi()?" mph":" km/h");
+const tmp=(c,d)=>{const v=S.set.tempU==="F"?c*9/5+32:c;return (v>0?"+":"")+v.toFixed(d||0)+"°"};
+const consV=o=>{if(o.km<.3)return null;const l=o.l/o.km*100;return S.set.consU==="kml"?100/l:S.set.consU==="mpg"?235.21/l:l};
+const n1=v=>v==null?"– – –":v.toFixed(1);
+const avgS=()=>S.avg.h>.002?S.avg.km/S.avg.h:null;
+const range=()=>S.fuel/((S.c2.km>.3?S.c2.l/S.c2.km*100:9))*100;
+const stName=f=>(STATIONS.find(s=>Math.abs(s[0]-f)<.05)||[0,""])[1];
+const nowPlaying=()=>!S.audio.on?"Audio off":S.audio.src==="FM"?(stName(S.audio.fm)||"FM")+" "+S.audio.fm.toFixed(1):S.audio.src==="AM"?"AM "+S.audio.am+" kHz":S.audio.cdIn?"CD track "+S.audio.track:"No CD";
+function show(t,ms=1800){toast={t,u:Date.now()+ms};render()}
+function lcd(t,ms=4000){lcdMsg={t,u:Date.now()+ms}}
+function beep(f,d,v,dl=0){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+dl;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05)}catch(e){}}
+const gong=()=>{beep(880,1.2,.22);beep(660,1.2,.22,.35)};
+const say=t=>{show(t,3200);try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=sv()?"sv-SE":"en-GB";u.volume=S.set.naviVol/10;if(S.set.naviVol>0)speechSynthesis.speak(u)}catch(e){}};
+const cur=()=>S.stack.at(-1);
+function go(n){S.stack.push(n);S.mode=null;if(S.sel[n]==null)S.sel[n]=SCR[n].d??1}
+function back(){if(S.mode){S.mode=null}else if(S.stack.length>1)S.stack.pop();render()}
+
+/* ---------- navigation ---------- */
+const hav=(a,b)=>{const r=Math.PI/180,dl=(b[1]-a[1])*r,dn=(b[2]-a[2])*r,x=Math.sin(dl/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const tc=s=>s.split(" ").map(w=>w.charAt(0)+w.slice(1).toLowerCase()).join(" ");
+function route(city,street){
+  const c=CITIES.find(x=>x[0].toUpperCase()===city)||CITIES[0];
+  const d0=hav(["",S.pos.lat,S.pos.lon],c);let tot=d0<6?4.6:d0*1.25;
+  tot*=S.nav.mode==="short"?.95:S.nav.mode==="nohw"?1.12:1;
+  const st=street||"CENTRUM",hw=S.nav.mode==="nohw"?"COUNTRY ROAD":(HW[c[0]]||"E4");
+  let s;
+  if(tot<8)s=[["right",.4,"SKOLGATAN"],["left",1.1,"PARKVÄGEN"],["round",1,"ROUNDABOUT"],["right",0,st],["arrive",.2,st]];
+  else{s=[["right",.3,"SKOLGATAN"],["left",.7,"INFARTSVÄGEN"],["ramp",1.4,hw]];if(tot>120)s.push(["straight",0,hw]);s.push(["exit",0,"EXIT "+c[0].toUpperCase()],["round",.9,"ROUNDABOUT"],["left",.6,st],["arrive",.3,st])}
+  const fx=s.reduce((a,x)=>a+x[1],0),fr=s.filter(x=>!x[1]).length;s.forEach(x=>{if(!x[1])x[1]=Math.max(.3,(tot-fx)/fr)});
+  return{steps:s,city:c[0].toUpperCase()};
+}
+const phrEN={right:r=>"turn right onto "+tc(r),left:r=>"turn left onto "+tc(r),ramp:r=>"take the slip road onto "+r,straight:r=>"continue on "+r,exit:()=>"take the exit",round:()=>"at the roundabout, take the second exit",arrive:()=>"you will reach your destination"};
+const phrSV={right:r=>"sväng höger in på "+tc(r),left:r=>"sväng vänster in på "+tc(r),ramp:r=>"kör upp på "+r,straight:r=>"fortsätt på "+r,exit:()=>"ta avfarten",round:()=>"i rondellen, ta andra avfarten",arrive:()=>"är du framme"};
+const phr=new Proxy({},{get:(_,k)=>(sv()?phrSV:phrEN)[k]});
+const IN=(k)=>sv()?"Om "+k+", ":"In "+k+", ";
+function startGuide(city,street){
+  if(!city)return show("Select a town first");
+  const r=route(city,street);Object.assign(S.nav,{guiding:true,steps:r.steps,si:0,stepLeft:r.steps[0][1],destCity:r.city,a1:false,a2:false,city,street});
+  S.nav.recent=[{city,street},...S.nav.recent.filter(x=>x.city!==city||x.street!==street)].slice(0,8);
+  S.stack=["menu","gps",S.nav.view];S.mode=null;
+  say((sv()?"Vägledning startad. ":"Route guidance started. ")+IN(spoken(S.nav.stepLeft))+phr[r.steps[0][0]](r.steps[0][2]));
+}
+const spoken=k=>k<1?Math.round(k*10)*100+(sv()?" meter":" metres"):Math.round(km2(k))+(mi()?" miles":sv()?" kilometer":" kilometres");
+const navLeft=()=>S.nav.stepLeft+S.nav.steps.slice(S.nav.si+1).reduce((a,x)=>a+x[1],0);
+const eta=()=>hhmm(new Date(now().getTime()+navLeft()/(avgS()||(S.nav.mode==="nohw"?60:85))*3.6e6));
+function navDrive(d){
+  const n=S.nav;n.trav+=d;if(!n.guiding)return;
+  while(d>0&&n.guiding){
+    if(d>=n.stepLeft){d-=n.stepLeft;n.si++;
+      if(n.si>=n.steps.length){n.guiding=false;say(sv()?"Du har nått ditt mål.":"You have reached your destination.");if(["arrow","map"].includes(cur()))S.stack=["menu","gps"];return}
+      n.stepLeft=n.steps[n.si][1];n.a1=n.a2=false}
+    else{n.stepLeft-=d;d=0}}
+  const s=n.steps[n.si];
+  if(!n.a1&&s[1]>1.6&&n.stepLeft<1){n.a1=true;say(IN(sv()?"en kilometer":"one "+(mi()?"mile":"kilometre"))+phr[s[0]](s[2]))}
+  if(!n.a2&&n.stepLeft<.3){n.a2=true;say(IN(sv()?"300 meter":"300 metres")+phr[s[0]](s[2]))}
+}
+const ARW={straight:'<path d="M50 94V16"/>',right:'<path d="M30 94V52q0-14 14-14h40"/>',left:'<path d="M70 94V52q0-14-14-14H16"/>',ramp:'<path d="M40 94V62L76 22"/>',exit:'<path d="M36 94V16" opacity=".35"/><path d="M36 72Q36 52 74 28"/>',round:'<circle cx="50" cy="44" r="16" opacity=".5"/><path d="M50 94V60"/><path d="M50 60a16 16 0 0 1 14-24L82 16"/>',arrive:'<path d="M50 94V40"/><circle cx="50" cy="26" r="12"/>'};
+const arrow=(k,c="#ece4d6")=>`<svg viewBox="0 0 100 100"><defs><marker id="ah${c.slice(1)}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker></defs><g fill="none" stroke="${c}" stroke-width="14" stroke-linejoin="round">${ARW[k].replace(/<path(?![^>]*opacity)/g,`<path marker-end="url(#ah${c.slice(1)})"`)}</g></svg>`;
+/* procedural map */
+function rnd(a,b,c){let h=Math.imul(a|0,374761393)^Math.imul(b|0,668265263)^Math.imul(c|0,1274126177);h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return(h>>>0)/4294967296}
+function mapSvg(w,h){
+  const z=ZOOM[S.nav.zoom],W=z*4.6,px=w/W,cs=z*1.6,cy=-S.nav.trav,carX=w/2,carY=h*.62;
+  const X=x=>carX+x*px,Y=y=>carY+(y-cy)*px,lv=S.nav.zoom;
+  const x0=Math.floor(-W/2/cs)-1,x1=Math.ceil(W/2/cs)+1,y0=Math.floor((cy-carY/px)/cs)-1,y1=Math.ceil((cy+(h-carY)/px)/cs)+1;
+  const node=(i,j)=>[(i+.2+rnd(i,j,lv)*.6)*cs,(j+.2+rnd(j,i,lv+9)*.6)*cs];
+  let water="",roads="",poi="",lab="";
+  for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++){
+    const [ax,ay]=node(i,j);
+    if(rnd(i,j,lv+3)<.12)water+=`<ellipse cx="${X(ax)}" cy="${Y(ay)}" rx="${cs*px*.25}" ry="${cs*px*.5}" transform="rotate(${rnd(i,j,4)*60-30} ${X(ax)} ${Y(ay)})"/>`;
+    if(i===0||i===-1)continue;
+    if(rnd(i,j,lv+5)<.7){const [bx,by]=node(i+1,j);roads+=`M${X(ax)} ${Y(ay)}L${X(bx)} ${Y(by)}`}
+    if(rnd(i,j,lv+6)<.6){const [bx,by]=node(i,j+1);roads+=`M${X(ax)} ${Y(ay)}L${X(bx)} ${Y(by)}`}
+    if(rnd(i,j,lv+7)<.18)poi+=`<path d="M${X(ax)-3} ${Y(ay)-3}l6 6M${X(ax)+3} ${Y(ay)-3}l-6 6"/>`;
+    if(rnd(i,j,lv+8)<.1)lab+=`<text x="${X(ax)}" y="${Y(ay)-5}">${PLACES[Math.floor(rnd(i,j,2)*PLACES.length)]}</text>`;
+  }
+  let mw="";for(let y=Math.floor(cy-carY/px)-1;y<=cy+(h-carY)/px+1;y+=W/30){const x=W*.32+Math.sin(y/(z*3))*W*.08;mw+=(mw?"L":"M")+X(x)+" "+Y(y)}
+  const n=S.nav;let rt="";
+  if(n.guiding){const s=n.steps[n.si],ty=cy-n.stepLeft,turn=["right","ramp","exit","round"].includes(s[0])?1:s[0]==="left"?-1:0;
+    rt=`M${carX} ${carY}L${carX} ${Y(ty)}`+(turn&&s[0]!=="arrive"?`L${X(turn*W)} ${Y(ty)}`:"");if(Y(ty)<0)rt=`M${carX} ${carY}L${carX} -10`}
+  const sb=w*.22;
+  return `<svg viewBox="0 0 ${w} ${h}" font-family="Share Tech Mono,monospace">
+  <rect width="${w}" height="${h}" fill="#cfc9ae"/>
+  <g fill="#6ec3dc">${water}</g>
+  <path d="${roads}" stroke="#d8b040" stroke-width="3.2" fill="none"/><path d="${roads}" stroke="#f3d35a" stroke-width="1.8" fill="none"/>
+  <path d="${mw}" stroke="#d9642b" stroke-width="6" fill="none"/><path d="${mw}" stroke="#f6c94a" stroke-width="3.6" fill="none"/><path d="${mw}" stroke="#d02a1e" stroke-width="1" fill="none"/>
+  <g stroke="#4a5fc4" stroke-width="1.6">${poi}</g>
+  <g fill="#3a3a3a" font-size="8" text-anchor="middle">${lab}</g>
+  ${rt?`<path d="${rt}" stroke="#fff" stroke-width="3.4" fill="none" stroke-linejoin="round"/>`:""}
+  <circle cx="${carX}" cy="${carY}" r="11" fill="none" stroke="#2440b8" stroke-width="2"/><path d="M${carX} ${carY-7}l6 12h-12z" fill="#2440b8"/>
+  <rect x="4" y="4" width="22" height="26" fill="#efd8cc" stroke="#999" stroke-width=".6"/><text x="15" y="17" font-size="11" text-anchor="middle" fill="#222" font-weight="700">N</text><path d="M8 26l14-5-6 5z" fill="#333"/>
+  <rect x="${w-28}" y="4" width="24" height="22" fill="#e9e6da" stroke="#999" stroke-width=".6"/><text x="${w-16}" y="22" font-size="7" text-anchor="middle" fill="#222">GPS</text><circle cx="${w-16}" cy="11" r="4" fill="#4cc23a"/>
+  <path d="M8 ${h-8}h${sb}M8 ${h-11}v6M${8+sb} ${h-11}v6" stroke="#222" stroke-width="1.2"/><text x="${8+sb/2}" y="${h-12}" font-size="9" text-anchor="middle" fill="#222">${mi()?(z*.62).toFixed(z<1?1:0)+" mi":z<1?z*1000+" m":z+" km"}</text>
+  </svg>`;
+}
+
+/* ---------- screens ---------- */
+const sb=()=>`<div class="sb"><span>${hhmm(now())}</span><span class="tmc ${S.key>=2?"ok":""}">TMC</span><span>${dstr(now())}</span></div>`;
+const tb=(t,s,r="")=>`<div class="tb"><span>${T(t)}</span><span style="display:flex;gap:3cqw;align-items:center"><small>${T(r)}</small><span class="ret ${s===0?"on":""}" data-i="0">↩</span></span></div>`;
+const meter=(v,mx)=>`min<span class="meter"><b style="width:${v/mx*100}%"></b></span>max`;
+const bal=(v,a,b)=>`${a}<span class="meter" style="position:relative"><b style="position:absolute;left:${(v+6)/12*100-2}%;width:4%"></b></span>${b}`;
+const arrows=(u,d)=>(u?`<span class="sa up" data-sc="-1">▲</span>`:"")+(d?`<span class="sa dn" data-sc="1">▼</span>`:"");
+function list(title,items,s,right){
+  const per=6,st=clamp(s-1-per+2,0,Math.max(0,items.length-per));
+  return tb(title,s,right)+`<div class="ct ls" style="display:grid;gap:.55cqw;align-content:start">${arrows(st>0,items.length>per+st)}${items.slice(st,st+per).map((it,j)=>{const i=st+j+1;return `<div class="it ${i===s?"on":""}" data-i="${i}"><span>${T(it[0])}</span><i>${T(it[1])??""}</i></div>`}).join("")}</div>`;
+}
+const SETROWS=[
+ {l:"Screen",o:["Split","Full"],g:()=>S.set.split?0:1,s:i=>S.set.split=i===0},
+ {l:"Clock",o:["24h","12h","Set"],g:()=>S.set.h12?1:0,s:i=>i===2?go("clockset"):S.set.h12=i===1},
+ {l:"Date",o:["dd.mm","mm/dd","Set"],g:()=>S.set.dmy?0:1,s:i=>i===2?go("dateset"):S.set.dmy=i===0},
+ {l:"Navi. volume",bar:[()=>S.set.naviVol,v=>S.set.naviVol=v,10]},
+ {l:"Colour set",o:["1","2"],g:()=>S.set.colour-1,s:i=>S.set.colour=i+1},
+ {l:"Language",o:["GB","S","D"],g:()=>S.set.lang||0,s:i=>{if(i===2)show(sv()?"Bara GB och S i emulatorn":"Only GB and S in the emulator");else S.set.lang=i}},
+ {l:"Units",o:["km","miles"],g:()=>mi()?1:0,s:i=>{S.set.units=i?"mi":"km";dials()}},
+ {l:"Temp.",o:["°C","°F"],g:()=>S.set.tempU==="F"?1:0,s:i=>S.set.tempU=i?"F":"C"},
+ {l:"Consump.",o:["l/100","mpg","km/l"],g:()=>["l100","mpg","kml"].indexOf(S.set.consU),s:i=>S.set.consU=["l100","mpg","kml"][i]},
+ {l:"Brightness",bar:[()=>S.set.bright,v=>S.set.bright=v,10]}];
+function edBar(b,n){b[1](clamp(b[0]()+n,0,b[2]))}
+const SCR={
+ menu:{d:0,n:5,
+  r:s=>{const P=[[1,1],[1,2],[2,1],[4,1],[4,2]],L=["Computer","GPS navigation","DSP","Set","Monitor off"];
+   return `<div class="tb"><span>${T("Menu")}</span></div><div class="ct"><span class="br tl" style="left:1.4cqw;top:1.4cqw"></span><span class="br tr" style="right:1.4cqw;top:1.4cqw"></span><span class="br bl" style="left:1.4cqw;bottom:1.4cqw"></span><span class="br bri" style="right:1.4cqw;bottom:1.4cqw"></span><div class="mg">${L.map((t,i)=>`<div class="it ${i===s?"on":""}" data-i="${i}" style="grid-row:${P[i][0]};grid-column:${P[i][1]}">${T(t)}</div>`).join("")}</div></div>`},
+  p:s=>[()=>go("comp"),()=>go(S.nav.guiding?S.nav.view:"gps"),()=>go("dsp"),()=>go("set"),()=>S.mon.on=false][s]()},
+ comp:{n:5,
+  t:n=>{if(S.mode){S.limit=clamp(S.limit+n*5,0,250);return 1}},
+  r:s=>{const kv=(l,v,i)=>`<div class="kv ${i===s?"on":""}" ${i?`data-i="${i}"`:""}><span>${T(l)}</span><span>${v}</span></div>`,g=S.nav.guiding;
+   return tb("Computer",s)+`<div class="ct"><div class="two">${kv("Range",Math.round(km2(range())))}${kv("Arrival",g?eta():"– –:– –")}${kv("Out. temp.",tmp(S.tempOut,1))}${kv("Distance",g?Math.round(km2(navLeft())):"– – –")}</div>
+   <div class="two" style="margin-top:2.4cqw;position:relative"><span class="br tl" style="left:-1.4cqw;top:-1cqw"></span><span class="br bl" style="left:-1.4cqw;bottom:-1cqw"></span><span class="br tr" style="right:-1.4cqw;top:-1cqw"></span><span class="br bri" style="right:-1.4cqw;bottom:-1cqw"></span>
+   <div style="display:grid;gap:.4cqw">${kv("Consump. 1",n1(consV(S.c1)),1)}${kv("Consump. 2",n1(consV(S.c2)),2)}${kv("Avg. speed",avgS()==null?"– – –":km2(avgS()).toFixed(1),3)}</div>
+   <div><div class="kv ${s===4?"on":""}" data-i="4" ${S.mode?'style="border-color:var(--act);color:var(--act)"':""}><span>${T("Limit")}</span><span><span class="chk ${S.limitOn?"y":""}"></span>${S.limit?Math.round(km2(S.limit)):"– – –"}</span></div></div></div></div>`},
+  p:s=>{if(s===1){S.c1={l:0,km:0};show("Consump. 1 reset")}else if(s===2){S.c2={l:0,km:0};show("Consump. 2 reset")}else if(s===3){S.avg={km:0,h:0};show("Avg. speed reset")}
+   else if(s===4){if(S.mode){S.mode=null;S.limitOn=S.limit>0;warned=false}else if(S.limitOn){S.limitOn=false}else{S.mode={k:"val"};if(!S.limit)S.limit=Math.round(S.speed/5)*5||100}}}},
+ set:{n:SETROWS.length+1,
+  t:n=>{if(!S.mode)return;const r=SETROWS[S.sel.set-1];if(r.bar)edBar(r.bar,n);else S.mode.i=clamp(S.mode.i+n,0,r.o.length-1);return 1},
+  r:s=>{const st=clamp(s-1-3,0,SETROWS.length-6);return tb("Set",s,"SW "+(S.set.sw||"4-1/20"))+`<div class="ct ls">${arrows(st>0,st+6<SETROWS.length)}<div class="tab">${SETROWS.slice(st,st+6).map((r,j)=>{const i=st+j+1,on=i===s,ed=on&&S.mode;
+    return `<div class="it ${on&&!ed?"on":""}" data-i="${i}" ${ed?'style="color:var(--act)"':""}>${T(r.l)}</div>`+(r.bar?`<div class="op wide ${ed?"on":""}" data-bar="${i}">${meter(r.bar[0](),r.bar[2])}</div>`:[0,1,2].map(k=>r.o[k]?`<div class="op ${k===r.g()&&r.o[k]!=="Set"?"a":""} ${ed&&S.mode.i===k?"on":""}" data-r="${i}" data-o="${k}">${r.o[k]==="Set"&&sv()?"Ställ in":T(r.o[k])}</div>`:"<div></div>").join(""))}).join("")}</div></div>`},
+  p:s=>{const r=SETROWS[s-1];if(!S.mode){S.mode={i:r.bar?0:r.g()};return}const i=S.mode.i;S.mode=null;if(!r.bar)r.s(i)}},
+ clockset:{n:1,d:0,
+  t:n=>{const f=S.mode?.f||0;S.set.clockOff+=f?n:n*60;return 1},
+  r:()=>{const f=S.mode?.f||0,d=now(),b=(v,k)=>`<span style="border:.5cqw solid ${f===k?"var(--sel)":"transparent"};padding:0 2cqw">${v}</span>`;return tb("Clock",-1)+`<div class="center"><big>${b(p2(d.getHours()),0)} : ${b(p2(d.getMinutes()),1)}</big>${T("Turn to set, press for next")}</div>`},
+  p:()=>{const f=S.mode?.f||0;if(f<1)S.mode={f:f+1};else{S.mode=null;S.stack.pop();show("Clock set")}}},
+ dateset:{n:1,d:0,
+  t:n=>{const f=S.mode?.f||0,d=now(),t=new Date(d);if(f===0)t.setDate(d.getDate()+n);else if(f===1)t.setMonth(d.getMonth()+n);else t.setFullYear(d.getFullYear()+n);S.set.clockOff+=(t-d)/60000;return 1},
+  r:()=>{const f=S.mode?.f||0,d=now(),b=(v,k)=>`<span style="border:.5cqw solid ${f===k?"var(--sel)":"transparent"};padding:0 1.4cqw">${v}</span>`;return tb("Date",-1)+`<div class="center"><big>${b(p2(d.getDate()),0)}.${b(p2(d.getMonth()+1),1)}.${b(d.getFullYear(),2)}</big>${T("Turn to set, press for next")}</div>`},
+  p:()=>{const f=S.mode?.f||0;if(f<2)S.mode={f:f+1};else{S.mode=null;S.stack.pop();show("Date set")}}},
+ dsp:{n:6,
+  t:n=>{const m=S.mode;if(!m)return;if(m.e)S.dsp.eq[m.b]=clamp(S.dsp.eq[m.b]+n,-9,9);else m.b=clamp(m.b+n,0,7);return 1},
+  r:s=>{const m=S.mode,L=["Room/Echo","Demo","Memo","On / Off","Adjust"],F=["80","200","500","1K","2K","5K","12K"],t=Date.now()/400;
+   return tb(S.dsp.on?"DSP":"DSP off",m?-1:s)+`<div class="ct"><div class="dsp ${S.dsp.on?"":"off"}"><div style="display:grid;gap:1cqw;align-content:start">${L.map((l,i)=>`<div class="it ${i+1===s&&!m?"on":""}" data-i="${i+1}">${T(l)}<i class="a">${i===1&&S.dsp.demo?"on":""}</i></div>`).join("")}${m?`<div class="it ${m.b===7?"on":""}" data-band="7" style="margin-top:2cqw">${T("↩ Return")}</div>`:""}</div>
+   <div class="eq">${F.map((f,i)=>{const v=S.dsp.demo?Math.round(Math.sin(t+i*1.3)*6):S.dsp.eq[i],lit=9+v;return `<div class="band ${m&&m.b===i?(m.e?"ed":"on"):""}" data-band="${i}"><div class="seg">${Array.from({length:18},(_,k)=>`<i class="${k<lit?"l":""}"></i>`).join("")}</div><span>${f}</span></div>`}).join("")}</div></div></div>`},
+  p:s=>{const m=S.mode;if(m){if(m.b===7)S.mode=null;else m.e=!m.e;return}
+   [()=>go("room"),()=>S.dsp.demo=!S.dsp.demo,()=>go("memo"),()=>S.dsp.on=!S.dsp.on,()=>{S.dsp.demo=false;S.mode={b:0,e:false}}][s-1]()}},
+ room:{n:3,t:n=>{if(!S.mode)return;const k=S.sel.room===1?"room":"echo";S.dsp[k]=clamp(S.dsp[k]+n,0,9);return 1},
+  r:s=>list("Room / Echo",[["Room",`<span style="display:inline-flex;gap:1cqw;width:34cqw;align-items:center;${S.mode&&s===1?"color:var(--act)":""}">${meter(S.dsp.room,9)}</span>`],["Echo",`<span style="display:inline-flex;gap:1cqw;width:34cqw;align-items:center;${S.mode&&s===2?"color:var(--act)":""}">${meter(S.dsp.echo,9)}</span>`]],s),
+  p:()=>S.mode=S.mode?null:{k:"val"}},
+ memo:{n:6,r:s=>list("Memo",[["Store memo 1",S.dsp.memo[0]?"●":""],["Store memo 2",S.dsp.memo[1]?"●":""],["Recall memo 1"],["Recall memo 2"],["Linear"]],s),
+  p:s=>{const d=S.dsp;if(s<3){d.memo[s-1]=[...d.eq];show("Stored in memo "+s)}else if(s<5){const m=d.memo[s-3];if(m){d.eq=[...m];show("Memo "+(s-2)+" recalled")}else show("Memo empty")}else{d.eq=[0,0,0,0,0,0,0];show("Linear")}}},
+ gps:{r:s=>list("Navigation",gpsItems().map(x=>[x[0],x[1]]),s),n:()=>gpsItems().length+1,p:s=>gpsItems()[s-1][2]()},
+ dest:{r:s=>list("Destination input",[["Country","SVERIGE"],["Town",S.nav.city?tc(S.nav.city):"– – –"],["Street",S.nav.street?tc(S.nav.street):"– – –"],["Start guidance"]],s),n:5,
+  p:s=>[()=>show("Only Sverige in the emulator"),()=>openSpell("city"),()=>S.nav.city?openSpell("street"):show("Select a town first"),()=>startGuide(S.nav.city,S.nav.street)][s-1]()},
+ recent:{r:s=>list("Last destinations",S.nav.recent.length?S.nav.recent.map(r=>[tc(r.city)+(r.street?", "+tc(r.street):"")]):[["No destinations"]],s),n:()=>Math.max(1,S.nav.recent.length)+1,
+  p:s=>{const r=S.nav.recent[s-1];if(r)startGuide(r.city,r.street)}},
+ route:{n:4,r:s=>list("Route preferences",[["fast","Fast route"],["short","Short route"],["nohw","Avoid motorways"]].map(([k,t])=>[t,S.nav.mode===k?'<span class="a">●</span>':"○"]),s),
+  p:s=>{S.nav.mode=["fast","short","nohw"][s-1];if(S.nav.guiding)startGuide(S.nav.city,S.nav.street);else show("Route preference set")}},
+ info:{n:1,d:0,r:()=>tb("Information",0)+`<div class="ct" style="font-size:4.4cqw;font-weight:500;line-height:1.4"><b style="font-size:5cqw">${posName()}</b><br>${dms(S.pos.lat,"N","S")} &nbsp; ${dms(S.pos.lon,"E","W")}<br>GPS: 7 ${T("satellites")}, 3D fix${S.pos.src==="gps"?" ✓":""}<br>${S.speed>2?spd(S.speed):T("Vehicle stationary")}<br><br><b>TMC</b> &nbsp; ${T(S.key>=2?"No traffic messages":"No reception")}</div>`,p:()=>back()},
+ spell:{d:0,n:1,
+  t:n=>{const k=spellState().keys;S.spell.i=clamp(S.spell.i+n,0,k.length-1);return 1},
+  r:()=>{const st=spellState(),sp=S.spell,k=st.keys[sp.i];return tb(sp.field==="city"?"Town":"Street",-1,st.c.length+" matches")+`<div class="ct"><div class="typed">${sp.typed}<u>${st.shown.slice(sp.typed.length)}</u>_</div><div class="keys">${ALLK.map((a,ki)=>`<span data-ki="${ki}" class="${a===k?"on":st.keys.includes(a)?"":"x"}">${a===" "?"␣":a}</span>`).join("")}</div><div class="cands">${st.c.slice(0,4).map(tc).join(" · ")}</div></div>`},
+  p:()=>{const st=spellState(),sp=S.spell,k=st.keys[sp.i];
+   if(k==="⌫"){if(sp.typed)sp.typed=sp.typed.slice(0,-1);else S.stack.pop()}
+   else if(k==="OK"){if(st.c.length){const pick=st.c.find(x=>x===sp.typed)||st.c[0];if(sp.field==="city"){S.nav.city=pick;S.nav.street=""}else S.nav.street=pick;S.stack.pop()}}
+   else sp.typed+=k;
+   const nn=spellState();sp.i=nn.c.length===1?nn.keys.length-1:clamp(sp.i,0,nn.keys.length-1)}},
+ arrow:{n:1,d:0,t:()=>1,
+  r:()=>{const n=S.nav;if(!n.guiding)return `<div class="center" style="bottom:8cqw">${T("No route guidance active")}<br>${T("Press to open navigation")}</div>`;const s=n.steps[n.si];
+   const main=`<div>${arrow(s[0])}</div><big>${dist(n.stepLeft)}</big>`;
+   if(S.set.split){return `<div class="mapv" style="right:45%">${mapSvg(176,165)}</div><div style="position:absolute;left:55%;right:0;top:0;bottom:8cqw;display:grid;grid-template-rows:1fr auto auto auto;justify-items:center;padding:2cqw;font-size:4.2cqw;text-align:center"><div style="width:60%">${arrow(s[0])}</div><big style="font-size:8cqw">${dist(n.stepLeft)}</big><b>${s[2]}</b><span>${dist(navLeft())} · ⧗ ${eta()}</span></div>`}
+   return `<div class="gtop"><div>${dist(navLeft())}<br>⧗ ${eta()}</div><div style="height:9cqw">${arrow(s[0])}</div><div><b>${n.destCity}</b><b>${s[2]}</b></div></div><div class="gmain">${main}</div>`},
+  p:()=>go("gps")},
+ map:{n:1,d:0,t:n=>{S.nav.zoom=clamp(S.nav.zoom+n,0,ZOOM.length-1);return 1},r:()=>`<div class="mapv">${mapSvg(320,170)}</div>`,p:()=>go("gps")},
+ radio:{n:()=>S.audio.src==="FM"?STATIONS.length+1:S.audio.src==="CD"?13:1,d:1,
+  t:n=>{if(S.audio.src==="AM"){S.audio.am=clamp(S.audio.am+n*9,531,1602);S.audio.on=true;return 1}},
+  r:s=>{const A=S.audio;
+   if(A.src==="AM")return tb("AM",0)+`<div class="center"><big>${A.am} kHz</big>${T("Turn to tune")}</div>`;
+   if(A.src==="CD")return A.cdIn?list("CD",Array.from({length:12},(_,i)=>["Track "+(i+1),A.track===i+1?`<span class="a">▶ ${String(Math.floor(A.tt/60))}:${p2(Math.floor(A.tt%60))}</span>`:""]),s):tb("CD",0)+`<div class="center"><big>${T("No CD")}</big>${T("Press ⏏ to load")}</div>`;
+   return list("FM",STATIONS.map(([f,nm])=>{const pi=A.preset.findIndex(x=>Math.abs(x-f)<.05);return [(A.fm===f&&A.on?'<span class="a">▶ </span>':"")+nm,(pi>=0?"["+(pi+1)+"] ":"")+f.toFixed(1)]}),s,A.on?"":"Audio off")},
+  p:s=>{const A=S.audio;if(A.src==="FM"){A.fm=STATIONS[s-1][0];A.on=true}else if(A.src==="CD"&&A.cdIn){A.track=s;A.tt=0;A.on=true}else back()}},
+ tone:{n:6,
+  t:n=>{if(!S.mode)return;const k=["bass","treb","bal","fad"][S.sel.tone-1];S.audio[k]=clamp(S.audio[k]+n,-6,6);return 1},
+  r:s=>{const A=S.audio,w=(h,i)=>`<span style="display:inline-flex;gap:1cqw;width:40cqw;align-items:center;${S.mode&&s===i?"color:var(--act)":""}">${h}</span>`;
+   return list("Tone",[["Bass",w(bal(A.bass,"−","+"),1)],["Treble",w(bal(A.treb,"−","+"),2)],["Balance",w(bal(A.bal,"L","R"),3)],["Fader",w(bal(A.fad,"F","R"),4)],["Reset"]],s)},
+  p:s=>{if(s===5){Object.assign(S.audio,{bass:0,treb:0,bal:0,fad:0});show("Tone reset")}else S.mode=S.mode?null:{k:"val"}}},
+ service:{n:10,r:s=>list("Service mode",[["Software update CD"],["Software","SW "+(S.set.sw||"4-1/20")],["GPS","7 sat · 3D"],["Speed pulses",Math.round(S.speed*4.6)+"/s"],["Gyro","OK"],["Reverse signal","Inactive"],["Voltage",(S.engine?14.1:12.4).toFixed(1)+" V"],["Test screen"],["Clear last dest."]],s),
+  p:s=>{if(s===1){updT=Date.now();go("upd")}else if(s===8)go("test");else if(s===9){S.nav.recent=[];show("Cleared")}}},
+ upd:{n:1,d:0,t:()=>1,r:()=>{const e=(Date.now()-updT)/1000,st=e<3?["Reading update CD …",0]:e<6?["Erasing flash memory …",0]:["Programming software 4-1/00",Math.min(100,Math.round((e-6)/8*100))];return tb("Software update",-1)+`<div class="center"><big>${st[0]}</big>${st[1]?`<span class="meter" style="display:block;width:60cqw;height:3cqw"><b style="width:${st[1]}%"></b></span>${st[1]}%`:"Do not switch off the ignition"}</div>`},p:()=>{}},
+ test:{n:1,d:0,r:()=>`<div class="bars">${["#fff","#ff0","#0ff","#0f0","#f0f","#f00","#00f","#000"].map(c=>`<i style="background:${c}"></i>`).join("")}</div>`,p:()=>back()}
+};
+function gpsItems(){const n=S.nav;return[["Destination input","",()=>go("dest")],["Last destinations","",()=>go("recent")],["Route preferences",{fast:"Fast",short:"Short",nohw:"No motorway"}[n.mode],()=>go("route")],["Information","",()=>go("info")],["Map","",()=>{n.view="map";go("map")}],["Arrow display","",()=>{n.view="arrow";go("arrow")}],
+ n.guiding?["Guidance off","",()=>{n.guiding=false;show("Route guidance off")}]:["Guidance on",n.city?tc(n.city):"",()=>startGuide(n.city,n.street)]]}
+function openSpell(f){S.spell={field:f,typed:"",i:0};S.stack.push("spell");S.mode=null}
+function spellState(){const sp=S.spell,src=sp.field==="city"?CITIES.map(c=>c[0].toUpperCase()).sort():STREETS;
+ const c=src.filter(x=>x.startsWith(sp.typed)),nx=new Set(c.filter(x=>x.length>sp.typed.length).map(x=>x[sp.typed.length]));
+ const keys=[...ALPHA.filter(a=>nx.has(a)),"⌫","OK"];return{c,keys,shown:c.length===1?c[0]:sp.typed}}
+const cnt=sc=>typeof sc.n==="function"?sc.n():sc.n;
+
+/* ---------- input ---------- */
+const ready=()=>S.key>=1&&S.mon.open&&S.mon.booted;
+function turn(n){
+  if(!ready()||!S.mon.accepted||!S.mon.on)return;
+  const top=cur(),sc=SCR[top];
+  if(sc.t&&sc.t(n))return render();
+  S.sel[top]=clamp((S.sel[top]??sc.d??1)+n,0,cnt(sc)-1);render();
+}
+function push(){
+  if(!ready())return;
+  if(!S.mon.accepted){S.mon.accepted=true;return render()}
+  if(!S.mon.on){S.mon.on=true;return render()}
+  const top=cur(),sc=SCR[top],s=S.sel[top]??sc.d??1;
+  if(s===0&&top!=="menu"&&sc.d!==0&&!S.mode)back();else sc.p(s);
+  render();
+}
+function menu(){if(S.key<1)return;S.mon.open=true;S.mon.on=true;S.mode=null;S.stack=["menu"];render()}
+function vol(n){if(S.key<1)return;S.audio.vol=clamp(S.audio.vol+n,0,30);rotV+=n*12;$("kv").style.setProperty("--r",rotV+"deg");show("Volume "+S.audio.vol,1100)}
+function showRadio(){S.mon.on=true;S.mode=null;if(cur()!=="radio")S.stack=["menu","radio"];S.sel.radio=S.audio.src==="FM"?STATIONS.findIndex(s=>s[0]===S.audio.fm)+1||1:S.audio.src==="CD"?S.audio.track:0}
+function seek(n){const A=S.audio;A.on=true;
+  if(A.src==="FM"){const l=STATIONS.map(s=>s[0]);A.fm=n>0?l.find(f=>f>A.fm+.05)??l[0]:[...l].reverse().find(f=>f<A.fm-.05)??l.at(-1)}
+  else if(A.src==="AM")A.am=clamp(A.am+n*9,531,1602);else if(A.cdIn){A.track=((A.track-1+n+12)%12)+1;A.tt=0}
+  showRadio();show(nowPlaying(),1300)}
+function act(a){
+  if(a==="l")return turn(-1);if(a==="r")return turn(1);if(a==="push")return push();
+  if(a==="vol-")return vol(-1);if(a==="vol+")return vol(1);
+  if(S.key<1)return;
+  const A=S.audio;
+  if(a==="mode"){const o=["FM","AM","CD"];A.src=o[(o.indexOf(A.src)+1)%3];A.on=true;showRadio();show(nowPlaying(),1300)}
+  else if(a==="fm"||a==="am"){A.src=a.toUpperCase();A.on=true;showRadio()}
+  else if(a==="seek-")seek(-1);else if(a==="seek+")seek(1);
+  else if(a==="tone"){S.mon.on=true;S.mode=null;S.stack=["menu","tone"]}
+  else if(a==="sel"){showRadio()}
+  else if(a==="disp"){S.mon.on=true;S.mode=null;if(["radio","tone"].includes(cur()))S.stack=S.nav.guiding?["menu","gps",S.nav.view]:["menu"];else showRadio()}
+  else if(a==="info"){S.mon.on=true;S.mode=null;if(cur()!=="info")go("info")}
+  else if(a==="eject"){A.cdIn=!A.cdIn;if(!A.cdIn&&A.src==="CD")A.src="FM";show(A.cdIn?"CD loaded":"CD ejected",1300)}
+  else if(a==="monup")S.mon.open=true;else if(a==="mondn")S.mon.open=false;
+  else if(a==="bri+")S.set.bright=clamp(S.set.bright+1,0,10);else if(a==="bri-")S.set.bright=clamp(S.set.bright-1,0,10);
+  render();
+}
+
+
+
+/* ---------- position ---------- */
+const dms=(v,p,n)=>{const a=Math.abs(v),d=Math.floor(a),m=(a-d)*60;return (v>=0?p:n)+" "+d+"°"+m.toFixed(1)+"'"};
+function nearest(lat,lon){let b=null;for(const c of CITIES){const d=hav(["",lat,lon],c);if(!b||d<b[1])b=[c[0],d]}return b}
+function posName(){const n=nearest(S.pos.lat,S.pos.lon);return (n[1]<12?"":(sv()?"NÄRA ":"NEAR "))+n[0].toUpperCase()}
+function geoStatus(t){const e=$("geos");if(e)e.textContent=t}
+function setPos(lat,lon,src){S.pos={lat,lon,src};S.nav.trav=0;const n=nearest(lat,lon);$("city").value=n[1]<12?n[0]:"";geoStatus((src==="gps"?"Position från platstjänsten: ":"Startpunkt: ")+posName().toLowerCase().replace(/^./,c=>c.toUpperCase())+" ("+lat.toFixed(4)+", "+lon.toFixed(4)+")");render()}
+function askGeo(){
+  if(!navigator.geolocation){geoStatus("Platstjänst saknas i den här webbläsaren. Välj ort i listan.");return}
+  geoStatus("Hämtar position …");
+  try{navigator.geolocation.getCurrentPosition(p=>setPos(p.coords.latitude,p.coords.longitude,"gps"),e=>geoStatus((e&&e.code===1?"Platstjänsten nekades eller blockeras i den här visningen":"Kunde inte hämta position")+". Öppna den nedladdade filen eller välj ort i listan."),{enableHighAccuracy:true,timeout:10000,maximumAge:600000})}catch(e){geoStatus("Platstjänsten blockeras här. Välj ort i listan.")}
+}
+
+/* ---------- tap on screen ---------- */
+function tap(ev){
+  if(!ready())return;
+  if(!S.mon.accepted||!S.mon.on)return push();
+  const el=ev.target.closest?.("[data-i],[data-o],[data-bar],[data-band],[data-ki],[data-sc]"),top=cur();
+  if(!el){if(["map","arrow","test","info","clockset","dateset"].includes(top))push();return}
+  const d=el.dataset;
+  if(d.sc!=null)return turn(+d.sc);
+  if(el.classList.contains("ret"))return back();
+  if(d.ki!=null){const st=spellState(),idx=st.keys.indexOf(ALLK[+d.ki]);if(idx<0)return;S.spell.i=idx;return push()}
+  if(d.o!=null){S.sel.set=+d.r;S.mode={i:+d.o};return push()}
+  if(d.bar!=null){const r=SETROWS[+d.bar-1],m=el.querySelector(".meter").getBoundingClientRect();S.sel.set=+d.bar;r.bar[1](Math.round(clamp((ev.clientX-m.left)/m.width,0,1)*r.bar[2]));S.mode=null;return render()}
+  if(d.band!=null){const b=+d.band;if(b===7){S.mode=null;return render()}const g=el.querySelector(".seg").getBoundingClientRect();S.dsp.demo=false;S.mode={b,e:false};S.dsp.eq[b]=clamp(Math.round((1-(ev.clientY-g.top)/g.height)*18)-9,-9,9);return render()}
+  const i=+d.i;if(S.mode&&(S.sel[top]??1)!==i)S.mode=null;S.sel[top]=i;push();
+}
+
+/* ---------- Sveriges Radio audio ---------- */
+const au=new Audio();au.preload="none";let auUrl="",auErr=false,auBlock=false;
+const srStation=()=>STATIONS.find(s=>Math.abs(s[0]-S.audio.fm)<.05);
+function audStatus(){const el=$("aud");if(!el)return;const st=srStation(),A=S.audio;
+  if(!auUrl){el.textContent=S.key<1?"Radioljud från Sveriges Radio: vrid nyckeln och välj FM.":A.src!=="FM"?"Radioljud finns för FM. "+A.src+" är tyst i emulatorn.":!A.on||!A.vol?"Radion är avstängd eller på volym 0.":"Ingen SR-kanal på "+A.fm.toFixed(1)+" MHz.";return}
+  if(auBlock){el.textContent="Tryck någonstans på sidan för att starta ljudet.";return}
+  if(auErr){el.innerHTML=`Ljudet blockeras i den här visningen. Öppna den nedladdade filen i webbläsaren, eller lyssna på <a href="https://sverigesradio.se/play/kanal/${st[2]}" target="_blank" rel="noopener">${st[1]} på sverigesradio.se</a>.`;return}
+  el.textContent="Spelar "+st[1]+" direkt från Sveriges Radio.";}
+au.addEventListener("error",()=>{if(auUrl){auErr=true;audStatus()}});
+au.addEventListener("playing",()=>{auErr=false;audStatus()});
+function audioSync(){
+  const A=S.audio,st=srStation();
+  const want=S.key>=1&&A.on&&A.src==="FM"&&A.vol>0&&st?"https://sverigesradio.se/topsy/direkt/srapi/"+st[2]+".mp3":"";
+  au.volume=clamp(A.vol/30,0,1);
+  if(want!==auUrl){auUrl=want;auErr=false;
+    if(want){au.src=want;au.play().catch(e=>{if(e&&e.name==="NotAllowedError")auBlock=true;else auErr=true;audStatus()})}
+    else{au.pause();au.removeAttribute("src");try{au.load()}catch(e){}}}
+  audStatus();
+}
+
+/* ---------- render ---------- */
+function render(){
+  const m=$("mon"),sc=$("scr"),vis=S.key>=1&&S.mon.open;
+  m.classList.toggle("open",vis);
+  sc.className="scr c"+S.set.colour;
+  sc.style.filter=`brightness(${.45+S.set.bright*.06})`;
+  let h="";
+  if(!vis)h="";
+  else if(!S.mon.booted){if(!bootUntil)bootUntil=Date.now()+1800;h=`<div class="center"><big>Navigation</big>Loading …</div>`}
+  else if(!S.mon.accepted)h=tb("Note",-1)+`<div class="ct"><div class="center" style="font-size:4.4cqw"><span>Only operate the system when the traffic situation allows. Traffic regulations always take priority over route guidance.</span><span style="color:var(--act)">Press the controller to accept (closes after 8 s)</span></div></div>`+sb();
+  else if(!S.mon.on)h=`<div class="center" style="background:#000;color:#444"></div>`;
+  else{const top=cur(),s=SCR[top];const sel=S.sel[top]=clamp(S.sel[top]??s.d??1,0,cnt(s)-1);h=s.r(sel);if(top!=="test")h+=sb()}
+  if(vis&&toast&&toast.u>Date.now())h+=`<div class="toast">${toast.t}</div>`;
+  sc.innerHTML=h;
+  document.querySelectorAll("[data-k]").forEach(b=>b.classList.toggle("on",+b.dataset.k===S.key));
+  $("eng").classList.toggle("on",S.engine);$("eng").textContent=S.engine?"Stäng av motor":"Starta motor";
+  document.querySelectorAll("[data-tf]").forEach(b=>b.classList.toggle("on",+b.dataset.tf===S.tf));
+  document.querySelectorAll("[data-bl]").forEach(b=>b.classList.toggle("on",S.blink===b.dataset.bl));
+  $("hb").classList.toggle("on",S.hb);
+  audioSync();
+  document.querySelectorAll("[data-cc]").forEach(b=>b.classList.toggle("on",S.cc.includes(b.dataset.cc)));
+}
+
+/* ---------- cluster ---------- */
+const SPD={cx:165,cy:150},TCH={cx:515,cy:150};
+const angS=(v,mx)=>-135+270*clamp(v,0,mx)/mx, angT=v=>-120+240*clamp(v,0,7)/7;
+const pol=(c,r,a)=>[c.cx+r*Math.sin(a*Math.PI/180),c.cy-r*Math.cos(a*Math.PI/180)];
+const needle=(id,c,len,w=4)=>`<g id="${id}"><path d="M${c.cx-w} ${c.cy}L${c.cx} ${c.cy-len}L${c.cx+w} ${c.cy}L${c.cx} ${c.cy+22}z" fill="#e9e7e2"/></g><circle cx="${c.cx}" cy="${c.cy}" r="9" fill="#1c1c1e" stroke="#777"/>`;
+function face(c){return `<circle cx="${c.cx}" cy="${c.cy}" r="140" fill="#1a1a1a" stroke="#b8b6b0" stroke-width="10"/><circle cx="${c.cx}" cy="${c.cy}" r="132" fill="url(#fg)"/>`}
+function dials(){
+  const mx=mi()?160:260,st=mi()?10:20;let s=`<defs><radialGradient id="fg" cx=".5" cy=".4"><stop offset="0" stop-color="#3a3a3d"/><stop offset="1" stop-color="#1f1f21"/></radialGradient></defs>`;
+  s+=face(SPD);
+  for(let v=0;v<=mx;v+=st/2){const big=v%st===0,a=angS(v,mx),[x1,y1]=pol(SPD,big?104:110,a),[x2,y2]=pol(SPD,122,a);s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#eee" stroke-width="${big?4:2}"/>`;
+    if(big&&v){const [tx,ty]=pol(SPD,84,a);s+=`<text x="${tx}" y="${ty+7}" fill="#eceae4" font-size="21" text-anchor="middle" font-style="italic">${v}</text>`}}
+  s+=`<text x="262" y="258" fill="#ccc" font-size="13" font-style="italic" transform="rotate(-55 262 258)">${mi()?"mph":"km/h"}</text>`;
+  s+=`<rect x="88" y="196" width="154" height="52" rx="4" fill="#1d0e0a" stroke="#333"/><g font-family="Share Tech Mono,monospace" fill="#ff4b24"><text id="lo" x="96" y="218" font-size="19"></text><text x="165" y="217" font-size="10" text-anchor="middle" id="lu">km</text><text id="lt" x="234" y="218" font-size="19" text-anchor="end"></text><text id="lb" x="165" y="241" font-size="19" text-anchor="middle"></text></g>`;
+  s+=needle("nS",SPD,122);
+  s+=face(TCH);
+  for(let v=0;v<=7;v+=.5){const big=v%1===0,a=angT(v),[x1,y1]=pol(TCH,big?104:112,a),[x2,y2]=pol(TCH,122,a);s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${v>=6.5?"#e0301c":"#eee"}" stroke-width="${big?4:2}"/>`;
+    if(big&&v){const [tx,ty]=pol(TCH,86,a);s+=`<text x="${tx}" y="${ty+8}" fill="#eceae4" font-size="24" text-anchor="middle">${v}</text>`}}
+  {const [a1,b1]=pol(TCH,127,angT(6.5)),[a2,b2]=pol(TCH,127,angT(7));s+=`<path d="M${a1} ${b1}A127 127 0 0 1 ${a2} ${b2}" stroke="#d42a16" stroke-width="10" fill="none"/>`}
+  s+=`<text x="618" y="250" fill="#ccc" font-size="12" font-style="italic" transform="rotate(-62 618 250)">1/min x1000</text>`;
+  s+=`<text id="eml" x="452" y="120" font-size="14" font-weight="700" fill="#3a3a3a" text-anchor="middle">EML</text><path id="eng2" d="M480 92h20v4h6v-4h4v14h-4v-4h-6v6h-16l-6-6v-6h2z" fill="#3a3a3a"/>`;
+  const sm=(cx,lab,id)=>{let g=`<path d="M${cx-34} 250A34 34 0 0 1 ${cx+34} 250" stroke="#999" stroke-width="2" fill="none" stroke-dasharray="3 9"/>`;g+=lab;return g+`<g id="${id}"><path d="M${cx-2} 250L${cx} 220L${cx+2} 250z" fill="#e9e7e2"/></g><circle cx="${cx}" cy="250" r="4" fill="#555"/>`};
+  s+=sm(470,`<text x="434" y="262" fill="#ddd" font-size="11">0</text><text x="470" y="230" fill="#ddd" font-size="10" text-anchor="middle">1/2</text><text x="497" y="262" fill="#ddd" font-size="10">1/1</text><text x="470" y="270" fill="#bbb" font-size="10" text-anchor="middle">⛽︎</text>`,"nF");
+  s+=sm(560,`<rect x="526" y="244" width="8" height="5" fill="#2f7fe0"/><rect x="586" y="244" width="8" height="5" fill="#e0301c"/><text x="560" y="270" fill="#bbb" font-size="10" text-anchor="middle">≋</text>`,"nC");
+  s+=needle("nR",TCH,122);
+  s+=`<g id="lamps"></g>`;
+  $("cl").innerHTML=s;$("nS").dataset.mx=mx;
+}
+function lampSvg(on){
+  const c=(k,col)=>on[k]?col:"#343434";
+  return `<path d="M262 35l12-9v5h10v8h-10v5z" fill="${c("L","#2fd24a")}"/>
+  <g transform="translate(296 24)"><rect width="24" height="16" rx="2" fill="none" stroke="${c("bat","#ff2a1a")}" stroke-width="2.5"/><path d="M4 -3h4M16 -3h4M5 8h5M17 5v6M14 8h6" stroke="${c("bat","#ff2a1a")}" stroke-width="2"/></g>
+  <g transform="translate(332 22)" stroke="${c("beam","#3a74ff")}" stroke-width="2.5" fill="none"><path d="M12 2q10 0 10 10t-10 10z"/><path d="M0 5h9M0 12h9M0 19h9"/></g>
+  <g transform="translate(366 26)" fill="${c("oil","#ff2a1a")}"><path d="M2 6h14l10-4 4 2-10 8H4z"/><circle cx="30" cy="14" r="2"/></g>
+  <path d="M418 35l-12-9v5h-10v8h10v5z" fill="${c("R","#2fd24a")}"/>
+  <g transform="translate(340 70)"><circle r="11" fill="none" stroke="${c("brake","#ff2a1a")}" stroke-width="2.5"/><path d="M-16 -8a18 18 0 0 0 0 16M16 -8a18 18 0 0 1 0 16" stroke="${c("brake","#ff2a1a")}" stroke-width="2.5" fill="none"/><text y="6" text-anchor="middle" font-size="16" font-weight="700" fill="${c("brake","#ff2a1a")}">!</text></g>
+  <text x="302" y="76" font-size="11" font-weight="700" text-anchor="middle" fill="${c("abs","#f2a20c")}">ABS</text><text x="378" y="76" font-size="11" font-weight="700" text-anchor="middle" fill="${c("abs","#f2a20c")}">DSC</text>`;
+}
+function drawCluster(){
+  const on=S.key>=2,mx=+$("nS").dataset.mx,v=km2(S.speed);
+  const R=[9,15,22,29,36,44];let g=0;for(let i=0;i<6;i++)if(S.speed/R[i]*1000>1500)g=i;
+  const rpm=!S.engine?0:S.speed<1?.8:clamp(S.speed/R[g],.9,7);
+  $("nS").setAttribute("transform",`rotate(${angS(on?v:0,mx)} ${SPD.cx} ${SPD.cy})`);
+  $("nR").setAttribute("transform",`rotate(${angT(rpm)} ${TCH.cx} ${TCH.cy})`);
+  $("nF").setAttribute("transform",`rotate(${on?-80+160*S.fuel/55:-80} 470 250)`);
+  $("nC").setAttribute("transform",`rotate(${on?-80+160*clamp((S.cool-50)/80,0,1):-80} 560 250)`);
+  const check=on&&!S.engine,early=on&&Date.now()<lampT;
+  const L={L:(S.blink==="L"||S.blink==="H")&&blinkOn&&S.key>=1,R:(S.blink==="R"||S.blink==="H")&&blinkOn&&S.key>=1,bat:check,oil:check,brake:on&&S.hb,abs:early,beam:early};
+  let cc="";if(S.key>=1){const list=[...S.cc.map(k=>CC[k]),...(on&&S.fuel<8?[["Fuel low","","y"]]:[]),...(S.limitOn&&on?[["Limit "+Math.round(km2(S.limit)),"","g"]]:[])];
+   cc=list.slice(0,3).map((c,i)=>`<g transform="translate(340 ${104+i*24})"><rect x="-42" y="-10" width="84" height="19" rx="3" fill="${c[2]==="r"?"#d42a14":c[2]==="y"?"#e0a106":"#2d6b37"}"/><text y="4" font-size="10" text-anchor="middle" fill="#140a04">${c[0].length>15?c[0].slice(0,14)+"…":c[0]}</text></g>`).join("")}
+  $("lamps").innerHTML=lampSvg(L)+cc;
+  $("eml").setAttribute("fill",check?"#f2a20c":"#3a3a3a");$("eng2").setAttribute("fill",check?"#f2a20c":"#3a3a3a");
+  const lit=S.key>=1;
+  $("lo").textContent=Math.round(km2(S.odo));$("lu").textContent=lit?(mi()?"mls":"km"):"";
+  $("lt").textContent=lit?km2(S.trip).toFixed(1):"";
+  let b="";
+  if(!lit)b="";
+  else if(lcdMsg&&lcdMsg.u>Date.now())b=lcdMsg.t;
+  else b=[()=>hhmm(now()),()=>Math.round(km2(range()))+(mi()?" MLS":" KM"),()=>n1(consV(S.c2))+(S.set.consU==="mpg"?" MPG":S.set.consU==="kml"?" KM/L":" L/100"),()=>avgS()==null?"- - -":km2(avgS()).toFixed(1)+(mi()?" MPH":" KM/H"),()=>tmp(S.tempOut,1)+(S.set.tempU)][S.clMode%5]();
+  $("lb").textContent=b;
+}
+
+/* ---------- simulation ---------- */
+let last=performance.now(),acc=0,bl=0;
+function loop(){
+  const t=performance.now(),dt=Math.min(.5,(t-last)/1000);last=t;
+  if(bootUntil&&Date.now()>bootUntil){bootUntil=0;S.mon.booted=true;S.mon.accepted=true;render()}
+  if(discT&&!S.mon.accepted&&Date.now()>discT){discT=0;S.mon.accepted=true;render()}
+  if(updT&&cur()==="upd"&&Date.now()-updT>15000){updT=0;S.set.sw="4-1/00";S.stack=["menu"];S.mon.booted=false;S.mon.accepted=false;bootUntil=0;render()}
+  S.speed=S.engine?S.speed+clamp(S.target-S.speed,-25*dt,9*dt):Math.max(0,S.speed-25*dt);
+  S.cool+=((S.engine?90:S.tempOut)-S.cool)*dt*S.tf*(S.engine?.004:.001);
+  if(S.engine){
+    const h=dt*S.tf/3600,d=S.speed*h,f=(.7+.04*S.speed+.0004*S.speed**2)*h;
+    S.odo+=d;S.trip+=d;S.c1.l+=f;S.c1.km+=d;S.c2.l+=f;S.c2.km+=d;if(S.speed>1){S.avg.km+=d;S.avg.h+=h}S.fuel=Math.max(0,S.fuel-f);S.sia=Math.max(0,S.sia-d);
+    navDrive(d);
+    if(S.fuel<=0){S.engine=false;S.target=0;$("spd").value=0;lcd("FUEL EMPTY",6000);gong()}
+    if(S.limitOn&&S.speed>S.limit&&!warned){warned=true;gong();lcd("LIMIT "+Math.round(km2(S.limit)),5000)}
+    if(S.speed<S.limit-5)warned=false;
+    if(S.fuel<8&&!S._fw){S._fw=true;gong();lcd("FUEL RESERVE",6000)}
+  }else if(S.key>=1){S.nav.trav+=0}
+  if(S.key>=1&&S.audio.on&&S.audio.src==="CD"&&S.audio.cdIn){S.audio.tt+=dt;if(S.audio.tt>210){S.audio.tt=0;S.audio.track=S.audio.track%12+1}}
+  if(S.blink&&S.key>=1){bl+=dt;if(bl>.4){bl=0;blinkOn=!blinkOn;beep(blinkOn?1900:1400,.03,.08)}}else blinkOn=false;
+  $("spdv").textContent=spd(S.speed)+(S.engine?"":" (motor av)");
+  drawCluster();
+  if((acc+=dt)>.5){acc=0;render();try{localStorage.setItem("z4e85v4",JSON.stringify(S))}catch(e){}}
+  requestAnimationFrame(loop);
+}
+function setKey(k){
+  if(k<2&&S.engine)S.engine=false;
+  if(k>=1&&S.key===0){S.mon.booted=false;S.mon.accepted=false;S.mon.on=true;S.stack=["menu"];S.mode=null;bootUntil=0}
+  if(k===0){S.mon.booted=false;S.mon.accepted=false;bootUntil=0;try{speechSynthesis.cancel()}catch(e){}}
+  if(k===2&&S.key<2){lampT=Date.now()+3000;lcd(S.sia>0?"SERVICE "+Math.round(km2(S.sia)):"SERVICE NOW",3500)}
+  S.key=k;render();
+}
+
+/* ---------- wiring ---------- */
+function bindKnob(el,onTurn,onPush){
+  let st=null;
+  el.addEventListener("pointerdown",e=>{el.setPointerCapture(e.pointerId);const r=el.getBoundingClientRect();st={cx:r.left+r.width/2,cy:r.top+r.height/2,a:null,acc:0,moved:false}});
+  el.addEventListener("pointermove",e=>{if(!st)return;const a=Math.atan2(e.clientY-st.cy,e.clientX-st.cx)*180/Math.PI;if(st.a!=null){let d=a-st.a;if(d>180)d-=360;if(d<-180)d+=360;st.acc+=d;while(Math.abs(st.acc)>=26){const s=Math.sign(st.acc);st.acc-=s*26;st.moved=true;onTurn(s)}}st.a=a});
+  el.addEventListener("pointerup",()=>{if(st&&!st.moved)onPush();st=null});
+  el.addEventListener("pointercancel",()=>st=null);
+  let wt=0;el.addEventListener("wheel",e=>{e.preventDefault();const n=Date.now();if(n-wt<70)return;wt=n;onTurn(e.deltaY>0?1:-1)},{passive:false});
+  el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();onPush()}});
+}
+function hold(el,ms,onShort,onLong,onTick){
+  let t=null,fired=false,iv=null;
+  el.addEventListener("pointerdown",()=>{fired=false;const s=Date.now();t=setTimeout(()=>{fired=true;onLong()},ms);if(onTick)iv=setInterval(()=>onTick(Date.now()-s),1000)});
+  const end=()=>{clearTimeout(t);clearInterval(iv);if(t&&!fired)onShort();t=null};
+  el.addEventListener("pointerup",end);el.addEventListener("pointerleave",()=>{if(t){clearTimeout(t);clearInterval(iv);t=null}});
+  el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();onShort()}});
+}
+function start(d){
+  let saved=null;try{saved=JSON.parse(localStorage.getItem("z4e85v4"))}catch(e){}
+  S=Object.assign(def(),saved||{},d&&d.stack?d:{});
+  S.mon.booted=false;S.mon.accepted=false;S.mode=null;if(!SCR[cur()])S.stack=["menu"];
+  $("ccs").innerHTML=Object.entries(CC).map(([k,v])=>`<button class="btn chip" data-cc="${k}">${v[1]}</button>`).join("");
+  $("spd").value=S.target;$("tmp").value=S.tempOut;$("tmpv").textContent=tmp(S.tempOut)+S.set.tempU;
+  dials();
+  bindKnob($("kr"),n=>{rotR+=n*15;$("kr").style.setProperty("--r",rotR+"deg");turn(n)},push);
+  bindKnob($("kv"),vol,()=>{if(S.key<1)return;S.audio.on=!S.audio.on;show(S.audio.on?nowPlaying():"Audio off",1300)});
+  document.querySelectorAll("[data-a]").forEach(b=>b.addEventListener("click",()=>act(b.dataset.a)));
+  hold($("bmenu"),8000,menu,()=>{if(cur()==="set"){go("service");show("Service mode");render()}else menu()},ms=>{if(cur()==="set")show("Hold … "+Math.max(0,8-Math.round(ms/1000))+" s",1100)});
+  document.querySelectorAll("[data-p]").forEach(b=>{const i=+b.dataset.p;hold(b,800,()=>{if(S.key<1)return;S.audio.src="FM";S.audio.on=true;S.audio.fm=S.audio.preset[i];showRadio();show("Preset "+(i+1)+": "+nowPlaying(),1400);render()},()=>{if(S.key<1)return;if(S.audio.src!=="FM")return show("Select FM to store");S.audio.preset[i]=S.audio.fm;gong();show("Stored on "+(i+1),1400)})});
+  hold($("bbc"),800,()=>{S.clMode=(S.clMode+1)%5;lcdMsg=null},()=>{if(S.clMode===2){S.c2={l:0,km:0};lcd("RESET",1500)}else if(S.clMode===3){S.avg={km:0,h:0};lcd("RESET",1500)}});
+  hold($("bsr"),900,()=>{if(S.key>=1)lcd(S.sia>0?"SERVICE "+Math.round(km2(S.sia)):"SERVICE NOW",2500)},()=>{if(S.key>=1){S.trip=0;lcd("TRIP 0.0",1500)}});
+  hold($("bclk"),900,()=>{S.set.clockOff+=1;lcd(hhmm(now()),1500)},()=>{S.set.clockOff+=60;lcd(hhmm(now()),1500)});
+  document.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click",()=>setKey(+b.dataset.k)));
+  $("eng").addEventListener("click",()=>{if(S.engine)S.engine=false;else{if(S.fuel<=0)return lcd("FUEL EMPTY",3000);if(S.key<2)setKey(2);S.engine=true}render()});
+  $("spd").addEventListener("input",e=>S.target=+e.target.value);
+  $("tmp").addEventListener("input",e=>{S.tempOut=+e.target.value;$("tmpv").textContent=tmp(S.tempOut)+S.set.tempU;if(S.tempOut<=3&&S.key>=2)lcd("ICE "+tmp(S.tempOut,1),2500)});
+  document.querySelectorAll("[data-tf]").forEach(b=>b.addEventListener("click",()=>{S.tf=+b.dataset.tf;render()}));
+  document.querySelectorAll("[data-bl]").forEach(b=>b.addEventListener("click",()=>{S.blink=S.blink===b.dataset.bl?"":b.dataset.bl;bl=1;render()}));
+  $("hb").addEventListener("click",()=>{S.hb=!S.hb;render()});
+  document.querySelectorAll("[data-cc]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.cc,i=S.cc.indexOf(k);if(i>=0)S.cc.splice(i,1);else{S.cc.push(k);if(S.key>=1){gong();lcd(CC[k][0].toUpperCase().slice(0,14),5000)}}render()}));
+  $("fuelb").addEventListener("click",()=>{S.fuel=55;S._fw=false;lcd("55 L",1500)});
+  $("svc").addEventListener("click",()=>{S.sia=15000;lcd("SERVICE RESET",2000)});
+  document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;
+    if(e.key==="ArrowRight"||e.key==="ArrowDown"){e.preventDefault();turn(1)}else if(e.key==="ArrowLeft"||e.key==="ArrowUp"){e.preventDefault();turn(-1)}
+    else if(e.key==="Enter"&&e.target===document.body)push();else if(e.key==="Escape"||e.key==="Backspace")back();else if(e.key==="m"||e.key==="M")menu()});
+
+  /* touch & mouse on screen */
+  const scr=$("scr");let tp=null;
+  scr.addEventListener("pointerdown",e=>{tp={y:e.clientY,acc:0,moved:false}});
+  scr.addEventListener("pointermove",e=>{if(!tp)return;const dy=e.clientY-tp.y;tp.y=e.clientY;tp.acc+=dy;if(Math.abs(tp.acc)>8&&!tp.moved&&Math.abs(tp.acc)>8)tp.moved=true;while(Math.abs(tp.acc)>=30){const s=Math.sign(tp.acc);tp.acc-=s*30;turn(-s)}});
+  scr.addEventListener("pointerup",e=>{const t=tp;tp=null;if(!t||t.moved)return;tap(e)});
+  scr.addEventListener("pointercancel",()=>tp=null);
+  let sw=0;scr.addEventListener("wheel",e=>{e.preventDefault();const n=Date.now();if(n-sw<70)return;sw=n;turn(e.deltaY>0?1:-1)},{passive:false});
+  scr.addEventListener("contextmenu",e=>e.preventDefault());
+  document.querySelector(".hu").addEventListener("contextmenu",e=>e.preventDefault());
+  document.querySelector(".stalk").addEventListener("contextmenu",e=>e.preventDefault());
+  document.addEventListener("pointerdown",()=>{if(auBlock){auBlock=false;auUrl="";audioSync()}},true);
+  $("city").innerHTML='<option value="">Välj ort …</option>'+CITIES.map(c=>`<option>${c[0]}</option>`).join("");
+  $("city").addEventListener("change",e=>{const c=CITIES.find(x=>x[0]===e.target.value);if(c)setPos(c[1],c[2],"manual")});
+  $("geo").addEventListener("click",askGeo);
+  {const n=nearest(S.pos.lat,S.pos.lon);$("city").value=n[1]<12?n[0]:"";geoStatus("Startpunkt: "+n[0]+(S.pos.src==="gps"?" (från platstjänsten)":"")+". Tryck på Använd min plats för att uppdatera.")}
+  window.claude?.hot?.snapshot?.(()=>S);
+  /* landscape pages */
+  {const dash=$("dash"),dots=[...$("dots").children],panes=()=>[document.querySelector(".pod"),document.querySelector(".hu"),document.querySelector(".clu")];
+   dash.addEventListener("scroll",()=>{const i=Math.round(dash.scrollLeft/Math.max(1,dash.clientWidth));dots.forEach((d,k)=>d.classList.toggle("on",k===i))},{passive:true});
+   dots.forEach((d,k)=>d.addEventListener("click",()=>panes()[k].scrollIntoView({behavior:"smooth",inline:"start",block:"nearest"})));}
+  /* keep screen awake */
+  let wl=null;const wake=async()=>{try{if(!wl&&navigator.wakeLock)wl=await navigator.wakeLock.request("screen");wl&&wl.addEventListener("release",()=>wl=null)}catch(e){}};
+  document.addEventListener("pointerdown",wake,{once:false,passive:true});document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")wake()});
+  /* start the car straight away */
+  S.key=0;S.engine=false;setKey(2);S.engine=true;
+  render();requestAnimationFrame(loop);
+  if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<style>
+@media (orientation:landscape) and (max-height:560px){
+ html,body{height:100%;overflow:hidden}body{padding:0}
+ header,.sim,.help,.clu .cap,.audst{display:none!important}
+ .dash{display:flex;gap:0;padding:0;max-width:none;height:100dvh;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+ .dash::-webkit-scrollbar{display:none}
+ .con{display:contents}
+ .pod,.hu,.clu{flex:0 0 100vw;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;margin:0;border-radius:0}
+ .pod{display:flex;align-items:center;justify-content:center;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));box-shadow:inset 0 0 0 1px #3a3835,inset 0 0 24px #000a;background:radial-gradient(120% 140% at 50% 0%,#2e2d2a,#151413)}
+ .slot{width:min(calc(100vw - 12px - env(safe-area-inset-left) - env(safe-area-inset-right)),calc((100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 16 / 9.4))}
+ .hu{align-content:center;justify-content:center;overflow:auto;padding:14px max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left))}
+ .hu .btn{min-height:52px;font-size:16px}.hu .knob{width:88px;height:88px}.hu .knob::after{transform-origin:50% 36px}
+ .clu{display:grid;align-content:center;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));border:0}
+ .clu svg{max-height:calc(100dvh - 90px);width:auto;margin:0 auto}
+ .dots{display:flex;position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));transform:translateX(-50%);gap:8px;z-index:5}
+ .dots button{width:12px;height:12px;min-width:0;min-height:0;padding:0;border-radius:50%;border:0;background:#ffffff40}
+ .dots button.on{background:var(--acc)}
+}
+</style>
+</body>
+</html>

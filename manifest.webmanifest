@@ -1,0 +1,18 @@
+{
+  "name": "Z4 E85 skärmemulator",
+  "short_name": "Z4 Nav",
+  "description": "Emulator av navigationsskärmen, radiopanelen och instrumentklustret.",
+  "lang": "sv",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#1c1b19",
+  "theme_color": "#141312",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

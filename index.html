@@ -18,7 +18,7 @@
 :root{color-scheme:dark;--bg:#1c1b19;--panel:#262523;--line:#3a3835;--ink:#ecebe7;--mute:#a9a69f;--acc:#ff7a1a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Barlow Semi Condensed",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.dots{display:none}
+.dots{display:none}.lside{display:none}
 
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .audst{margin:10px 2px 0;font-size:14px;color:var(--mute)}.audst a{color:var(--acc)}
@@ -55,6 +55,7 @@ header p{margin:6px 0 0;color:var(--mute);max-width:72ch}
 <section class="con" aria-label="Mittkonsol">
 <div class="pod">
   <div class="slot"><div class="mon" id="mon"><div class="scr c2" id="scr" aria-live="polite"></div></div></div>
+  <div class="lside"><button class="btn" data-a="tone">TONE</button><button class="btn" id="bmenu2">MENU</button><button class="btn" data-a="sel">SEL</button><button class="btn" data-a="mode">MODE</button></div>
 </div>
 
 <style>
@@ -66,6 +67,8 @@ header p{margin:6px 0 0;color:var(--mute);max-width:72ch}
 .tb small{font-size:4cqw;text-transform:none}
 .ret{font-size:4.4cqw;padding:0 2cqw;border:.45cqw solid transparent;border-radius:.4cqw}
 .ret.on{border-color:var(--sel)}
+.ra{width:5.2cqw;height:5.2cqw;vertical-align:middle;display:inline-block}
+.it .ra{width:4.2cqw;height:4.2cqw}
 .sb{position:absolute;left:0;right:0;bottom:0;height:8cqw;display:flex;align-items:center;justify-content:space-between;padding:0 3cqw;background:linear-gradient(var(--bar),var(--bar2));font-size:4.2cqw;font-weight:500}
 .sb .tmc{color:#e2483a}.sb .tmc.ok{color:#3fc35a}
 .ct{position:absolute;left:0;right:0;top:10.5cqw;bottom:8cqw;padding:1.8cqw 2.4cqw}
@@ -139,8 +142,8 @@ header p{margin:6px 0 0;color:var(--mute);max-width:72ch}
   <div class="hr">
     <div class="kcol"><div class="knob" id="kv" tabindex="0" role="slider" aria-label="Volym, tryck för av/på"></div><span class="lab">VOL · av/på</span></div>
     <div class="grow" style="display:grid;gap:10px">
-      <div class="hr"><div class="cdslot"></div><button class="btn" data-a="eject" aria-label="Mata ut CD">⏏</button></div>
-      <div class="hr"><button class="btn" data-a="info">INFO ☎</button><button class="btn" data-a="disp" aria-label="Växla skärmvy">⧉</button></div>
+      <div class="hr"><div class="cdslot"></div><button class="btn" data-a="eject" aria-label="Mata ut CD">⏏︎</button></div>
+      <div class="hr"><button class="btn" data-a="info">INFO ☎︎</button><button class="btn" data-a="disp" aria-label="Växla skärmvy">⧉</button></div>
     </div>
     <div class="kcol"><div class="knob" id="kr" tabindex="0" role="slider" aria-label="Menyvred, vrid för att välja, tryck för att bekräfta"></div>
       <div class="r"><button class="btn" data-a="l" aria-label="Vrid vänster">↺</button><button class="btn" data-a="push">OK</button><button class="btn" data-a="r" aria-label="Vrid höger">↻</button></div></div>
@@ -214,7 +217,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 <li><b>Karta:</b> vrid för att zooma, tryck för navigationsmenyn.</li>
 <li><b>Servicemeny:</b> öppna Set och håll MENU i 8 sekunder.</li>
 <li><b>Mjukvaruuppdatering:</b> i servicemenyn finns en simulerad uppdateringsskiva som tar systemet från 4-1/20 till 4-1/00.</li>
-<li><b>↩ i titelraden</b> går tillbaka, liksom Esc.</li>
+<li><b>Tillbaka-pilen i titelraden</b> går tillbaka, liksom Esc.</li>
 </ul></div>
 <div><h2>Radiopanelen</h2><ul>
 <li><b>AM / FM, MODE, ◁ ▷:</b> källa och stationsbyte eller spår.</li>
@@ -249,11 +252,11 @@ const ALLK=[...ALPHA,"⌫","OK"];
 const ZOOM=[.2,.5,1,2,5];
 const SV={"Menu":"Meny","Computer":"Färddator","GPS navigation":"GPS-navigation","Set":"Inställning","Monitor off":"Skärm av","Range":"Räckvidd","Arrival":"Ankomst","Out. temp.":"Utetemp.","Distance":"Avstånd","Consump. 1":"Förbr. 1","Consump. 2":"Förbr. 2","Avg. speed":"Medelhast.","Limit":"Gräns",
 "Screen":"Skärm","Split":"Delad","Full":"Hel","Clock":"Klocka","Date":"Datum","Navi. volume":"Navi-volym","Colour set":"Färgschema","Language":"Språk","Units":"Enheter","Consump.":"Förbrukn.","Brightness":"Ljusstyrka",
-"Room/Echo":"Rum/Eko","Memo":"Minne","On / Off":"På / Av","Adjust":"Justera","↩ Return":"↩ Tillbaka","DSP off":"DSP av","Room / Echo":"Rum / Eko","Room":"Rum","Echo":"Eko","Store memo 1":"Spara minne 1","Store memo 2":"Spara minne 2","Recall memo 1":"Hämta minne 1","Recall memo 2":"Hämta minne 2","Linear":"Linjär",
+"Room/Echo":"Rum/Eko","Memo":"Minne","On / Off":"På / Av","Adjust":"Justera","Return":"Tillbaka","DSP off":"DSP av","Room / Echo":"Rum / Eko","Room":"Rum","Echo":"Eko","Store memo 1":"Spara minne 1","Store memo 2":"Spara minne 2","Recall memo 1":"Hämta minne 1","Recall memo 2":"Hämta minne 2","Linear":"Linjär",
 "Destination input":"Ange destination","Last destinations":"Senaste destinationer","Route preferences":"Vägval","Map":"Karta","Arrow display":"Pilvisning","Guidance off":"Vägledning av","Guidance on":"Vägledning på","Fast":"Snabb","Short":"Kort","No motorway":"Ej motorväg",
 "Country":"Land","Town":"Ort","Street":"Gata","Start guidance":"Starta vägledning","No destinations":"Inga destinationer","Fast route":"Snabbaste väg","Short route":"Kortaste väg","Avoid motorways":"Undvik motorväg","matches":"träffar",
 "Tone":"Klang","Bass":"Bas","Treble":"Diskant","Balance":"Balans","Reset":"Återställ","Audio off":"Ljud av","No CD":"Ingen CD","Service mode":"Servicemeny","Test screen":"Testbild","Software update CD":"Uppdateringsskiva",
-"No route guidance active":"Ingen vägledning aktiv","Press to open navigation":"Tryck för att öppna navigationen","Turn to tune":"Vrid för att ställa in","Press ⏏ to load":"Tryck ⏏ för att ladda","Turn to set, press for next":"Vrid för att ställa in, tryck för nästa",
+"No route guidance active":"Ingen vägledning aktiv","Press to open navigation":"Tryck för att öppna navigationen","Turn to tune":"Vrid för att ställa in","Press ⏏︎ to load":"Tryck ⏏︎ för att ladda","Turn to set, press for next":"Vrid för att ställa in, tryck för nästa",
 "Vehicle stationary":"Bilen står still","No traffic messages":"Inga trafikmeddelanden","No reception":"Ingen mottagning","satellites":"satelliter","Software update":"Programuppdatering","Note":"Observera","Information":"Information","Navigation":"Navigation"};
 const sv=()=>S&&S.set.lang===1;
 const T=t=>{if(!sv()||typeof t!=="string"||t.includes("<"))return t;if(SV[t])return SV[t];const m=t.match(/^Track (\d+)$/);return m?"Spår "+m[1]:t};
@@ -373,7 +376,8 @@ function mapSvg(w,h){
 
 /* ---------- screens ---------- */
 const sb=()=>`<div class="sb"><span>${hhmm(now())}</span><span class="tmc ${S.key>=2?"ok":""}">TMC</span><span>${dstr(now())}</span></div>`;
-const tb=(t,s,r="")=>`<div class="tb"><span>${T(t)}</span><span style="display:flex;gap:3cqw;align-items:center"><small>${T(r)}</small><span class="ret ${s===0?"on":""}" data-i="0">↩</span></span></div>`;
+const RET="<svg class=\"ra\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 4 4 9l5 5M4 9h10a6 6 0 0 1 0 12h-4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";
+const tb=(t,s,r="")=>`<div class="tb"><span>${T(t)}</span><span style="display:flex;gap:3cqw;align-items:center"><small>${T(r)}</small><span class="ret ${s===0?"on":""}" data-i="0" aria-label="Tillbaka">${RET}</span></span></div>`;
 const meter=(v,mx)=>`min<span class="meter"><b style="width:${v/mx*100}%"></b></span>max`;
 const bal=(v,a,b)=>`${a}<span class="meter" style="position:relative"><b style="position:absolute;left:${(v+6)/12*100-2}%;width:4%"></b></span>${b}`;
 const arrows=(u,d)=>(u?`<span class="sa up" data-sc="-1">▲</span>`:"")+(d?`<span class="sa dn" data-sc="1">▼</span>`:"");
@@ -423,7 +427,7 @@ const SCR={
  dsp:{n:6,
   t:n=>{const m=S.mode;if(!m)return;if(m.e)S.dsp.eq[m.b]=clamp(S.dsp.eq[m.b]+n,-9,9);else m.b=clamp(m.b+n,0,7);return 1},
   r:s=>{const m=S.mode,L=["Room/Echo","Demo","Memo","On / Off","Adjust"],F=["80","200","500","1K","2K","5K","12K"],t=Date.now()/400;
-   return tb(S.dsp.on?"DSP":"DSP off",m?-1:s)+`<div class="ct"><div class="dsp ${S.dsp.on?"":"off"}"><div style="display:grid;gap:1cqw;align-content:start">${L.map((l,i)=>`<div class="it ${i+1===s&&!m?"on":""}" data-i="${i+1}">${T(l)}<i class="a">${i===1&&S.dsp.demo?"on":""}</i></div>`).join("")}${m?`<div class="it ${m.b===7?"on":""}" data-band="7" style="margin-top:2cqw">${T("↩ Return")}</div>`:""}</div>
+   return tb(S.dsp.on?"DSP":"DSP off",m?-1:s)+`<div class="ct"><div class="dsp ${S.dsp.on?"":"off"}"><div style="display:grid;gap:1cqw;align-content:start">${L.map((l,i)=>`<div class="it ${i+1===s&&!m?"on":""}" data-i="${i+1}">${T(l)}<i class="a">${i===1&&S.dsp.demo?"on":""}</i></div>`).join("")}${m?`<div class="it ${m.b===7?"on":""}" data-band="7" style="margin-top:2cqw">${RET} ${T("Return")}</div>`:""}</div>
    <div class="eq">${F.map((f,i)=>{const v=S.dsp.demo?Math.round(Math.sin(t+i*1.3)*6):S.dsp.eq[i],lit=9+v;return `<div class="band ${m&&m.b===i?(m.e?"ed":"on"):""}" data-band="${i}"><div class="seg">${Array.from({length:18},(_,k)=>`<i class="${k<lit?"l":""}"></i>`).join("")}</div><span>${f}</span></div>`}).join("")}</div></div></div>`},
   p:s=>{const m=S.mode;if(m){if(m.b===7)S.mode=null;else m.e=!m.e;return}
    [()=>go("room"),()=>S.dsp.demo=!S.dsp.demo,()=>go("memo"),()=>S.dsp.on=!S.dsp.on,()=>{S.dsp.demo=false;S.mode={b:0,e:false}}][s-1]()}},
@@ -459,8 +463,8 @@ const SCR={
   t:n=>{if(S.audio.src==="AM"){S.audio.am=clamp(S.audio.am+n*9,531,1602);S.audio.on=true;return 1}},
   r:s=>{const A=S.audio;
    if(A.src==="AM")return tb("AM",0)+`<div class="center"><big>${A.am} kHz</big>${T("Turn to tune")}</div>`;
-   if(A.src==="CD")return A.cdIn?list("CD",Array.from({length:12},(_,i)=>["Track "+(i+1),A.track===i+1?`<span class="a">▶ ${String(Math.floor(A.tt/60))}:${p2(Math.floor(A.tt%60))}</span>`:""]),s):tb("CD",0)+`<div class="center"><big>${T("No CD")}</big>${T("Press ⏏ to load")}</div>`;
-   return list("FM",STATIONS.map(([f,nm])=>{const pi=A.preset.findIndex(x=>Math.abs(x-f)<.05);return [(A.fm===f&&A.on?'<span class="a">▶ </span>':"")+nm,(pi>=0?"["+(pi+1)+"] ":"")+f.toFixed(1)]}),s,A.on?"":"Audio off")},
+   if(A.src==="CD")return A.cdIn?list("CD",Array.from({length:12},(_,i)=>["Track "+(i+1),A.track===i+1?`<span class="a">▶︎ ${String(Math.floor(A.tt/60))}:${p2(Math.floor(A.tt%60))}</span>`:""]),s):tb("CD",0)+`<div class="center"><big>${T("No CD")}</big>${T("Press ⏏︎ to load")}</div>`;
+   return list("FM",STATIONS.map(([f,nm])=>{const pi=A.preset.findIndex(x=>Math.abs(x-f)<.05);return [(A.fm===f&&A.on?'<span class="a">▶︎ </span>':"")+nm,(pi>=0?"["+(pi+1)+"] ":"")+f.toFixed(1)]}),s,A.on?"":"Audio off")},
   p:s=>{const A=S.audio;if(A.src==="FM"){A.fm=STATIONS[s-1][0];A.on=true}else if(A.src==="CD"&&A.cdIn){A.track=s;A.tt=0;A.on=true}else back()}},
  tone:{n:6,
   t:n=>{if(!S.mode)return;const k=["bass","treb","bal","fad"][S.sel.tone-1];S.audio[k]=clamp(S.audio[k]+n,-6,6);return 1},
@@ -716,6 +720,7 @@ function start(d){
   bindKnob($("kv"),vol,()=>{if(S.key<1)return;S.audio.on=!S.audio.on;show(S.audio.on?nowPlaying():"Audio off",1300)});
   document.querySelectorAll("[data-a]").forEach(b=>b.addEventListener("click",()=>act(b.dataset.a)));
   hold($("bmenu"),8000,menu,()=>{if(cur()==="set"){go("service");show("Service mode");render()}else menu()},ms=>{if(cur()==="set")show("Hold … "+Math.max(0,8-Math.round(ms/1000))+" s",1100)});
+  hold($("bmenu2"),8000,menu,()=>{if(cur()==="set"){go("service");show("Service mode");render()}else menu()},ms=>{if(cur()==="set")show("Hold … "+Math.max(0,8-Math.round(ms/1000))+" s",1100)});
   document.querySelectorAll("[data-p]").forEach(b=>{const i=+b.dataset.p;hold(b,800,()=>{if(S.key<1)return;S.audio.src="FM";S.audio.on=true;S.audio.fm=S.audio.preset[i];showRadio();show("Preset "+(i+1)+": "+nowPlaying(),1400);render()},()=>{if(S.key<1)return;if(S.audio.src!=="FM")return show("Select FM to store");S.audio.preset[i]=S.audio.fm;gong();show("Stored on "+(i+1),1400)})});
   hold($("bbc"),800,()=>{S.clMode=(S.clMode+1)%5;lcdMsg=null},()=>{if(S.clMode===2){S.c2={l:0,km:0};lcd("RESET",1500)}else if(S.clMode===3){S.avg={km:0,h:0};lcd("RESET",1500)}});
   hold($("bsr"),900,()=>{if(S.key>=1)lcd(S.sia>0?"SERVICE "+Math.round(km2(S.sia)):"SERVICE NOW",2500)},()=>{if(S.key>=1){S.trip=0;lcd("TRIP 0.0",1500)}});
@@ -774,7 +779,9 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
  .con{display:contents}
  .pod,.hu,.clu{flex:0 0 100vw;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;margin:0;border-radius:0}
  .pod{display:flex;align-items:center;justify-content:center;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));box-shadow:inset 0 0 0 1px #3a3835,inset 0 0 24px #000a;background:radial-gradient(120% 140% at 50% 0%,#2e2d2a,#151413)}
- .slot{width:min(calc(100vw - 12px - env(safe-area-inset-left) - env(safe-area-inset-right)),calc((100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 16 / 9.4))}
+ .lside{display:grid;gap:8px;align-content:center;flex:none}.lside .btn{min-width:78px;min-height:54px;font-size:15px}
+ .pod{gap:10px}
+ .slot{width:min(calc(100vw - 110px - env(safe-area-inset-left) - env(safe-area-inset-right)),calc((100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 16 / 9.4))}
  .hu{align-content:center;justify-content:center;overflow:auto;padding:14px max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left))}
  .hu .btn{min-height:52px;font-size:16px}.hu .knob{width:88px;height:88px}.hu .knob::after{transform-origin:50% 36px}
  .clu{display:grid;align-content:center;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));border:0}
